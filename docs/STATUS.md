@@ -20,8 +20,10 @@ Done
 - README with architecture, risk model, limits, threat model and screenshots. DEPLOY.md and TESTING.md.
 - Flight wired: set FLIGHT_BUILDER_AUTHORITY to route order fixes through the builder (pda index 0, subaccount 0 assumed, unverified).
 
+- Builder tested bot and web: all working. Flight builder registered (7rLu...54Wf, 2 bps). Flight-wrapped reduce simulates on mainnet and collects the builder fee; no onboarding needed.
+- First real alerts delivered to Telegram (SILVER, CBRS danger; COPPER watch) with a 48h lead.
+
 Next
-- Builder: manual test pass with docs/TESTING.md; register Phoenix Flight and send the public address.
 - Deploy: web on Vercel, worker on Railway or Fly (SQLite needs a volume).
 - Find retail wallets with equity positions once the Helius RPC key is available.
 - README: architecture, limits, threat model. Demo video on Dec 7.
