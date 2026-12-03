@@ -1,26 +1,152 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0e12;
+  --surface: #13161c;
+  --surface-2: #1a1e26;
+  --border: #262b35;
+  --border-strong: #353b48;
+  --fg: #e7e9ee;
+  --muted: #9aa2b1;
+  --faint: #6c7484;
+  --accent: #82a8ff;
+  --accent-fg: #0c0e12;
+  --danger: #ff7a7a;
+  --danger-bg: #2a1517;
+  --warn: #f0c062;
+  --warn-bg: #2a2214;
+  --safe: #5fd39a;
+  --safe-bg: #12261c;
+  --ring: #82a8ff;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #dfe3e9;
+  --border-strong: #c9cfd8;
+  --fg: #14171d;
+  --muted: #525b69;
+  --faint: #6b7380;
+  --accent: #2c5bd6;
+  --accent-fg: #ffffff;
+  --danger: #c22f2f;
+  --danger-bg: #fdecec;
+  --warn: #8a5a00;
+  --warn-bg: #fdf3dc;
+  --safe: #17784a;
+  --safe-bg: #e5f5ec;
+  --ring: #2c5bd6;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-safe: var(--safe);
+  --color-safe-bg: var(--safe-bg);
+  --color-ring: var(--ring);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+html .wallet-adapter-button {
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  height: 2.5rem;
+  line-height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 0.5rem;
+}
+
+html .wallet-adapter-button-trigger {
+  background: var(--surface-2);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+}
+
+html .wallet-adapter-button:not([disabled]):hover {
+  background: var(--border);
+}
+
+html .wallet-adapter-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+html .wallet-adapter-button-start-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+}
+
+html .wallet-adapter-modal-wrapper {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html .wallet-adapter-modal-title,
+html .wallet-adapter-modal-list .wallet-adapter-button {
+  color: var(--fg);
+}
+
+html .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
+  background: var(--surface-2);
+}
+
+html .wallet-adapter-dropdown-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+html .wallet-adapter-dropdown-list-item {
+  color: var(--fg);
+}
+
+html .wallet-adapter-dropdown-list-item:not([disabled]):hover {
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,103 +1,100 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CatalystStrip } from "@/components/catalyst-strip";
+import { Panel, focusRing } from "@/components/ui";
+import { WalletEntry } from "@/components/wallet-entry";
+
+const EVIDENCE = [
+  { symbol: "CRDO", date: "Dec 1", move: "-16.0%", note: "about -13% measured from the close", hit: "10x longs" },
+  { symbol: "MRVL", date: "Dec 1", move: "-9.4%", note: null, hit: "10x longs" },
+  { symbol: "SNOW", date: "Dec 2", move: "+13.0%", note: null, hit: "10x shorts" },
+  { symbol: "CRM", date: "Dec 2", move: "-13.0%", note: "within one hour", hit: "10x longs" },
+];
+
+const STEPS = [
+  { title: "Warn", body: "Every position is checked against the next earnings report, weekend close, CPI print and FOMC decision." },
+  { title: "Odds", body: "Liquidation distance is compared with that asset's own past moves, counted as plainly as \"3 of 48 past weekends\"." },
+  { title: "Fix", body: "Cut size or add collateral in one transaction, simulated on mainnet before you sign." },
+];
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="space-y-10 pt-10 sm:pt-16">
+      <section className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+        <div className="space-y-6">
+          <div className="space-y-4">
+            <p className="text-sm font-medium text-accent">Gap risk for Phoenix perps</p>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl">
+              Phoenix equity perps trade while the stock market sleeps. Earnings land and the price gaps through your liquidation.
+            </h1>
+            <p className="max-w-xl text-base text-muted text-pretty">
+              On Dec 1 and 2, CRDO, MRVL, SNOW and CRM moved 9 to 16% on Phoenix within hours of reporting. Gapguard warns you
+              before the catalyst, shows how often that asset has moved far enough to liquidate you, and builds the fix.
+            </p>
+          </div>
+          <Panel className="p-4 sm:p-5">
+            <WalletEntry />
+          </Panel>
+          <Link
+            href="/replay"
+            className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+            See a replay: a 10x CRM long through Dec 2 earnings
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        <Panel className="overflow-hidden">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold">This week on Phoenix</h2>
+            <p className="text-xs text-muted">Worst mark move in the first 20 hours after the earnings close</p>
+          </div>
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-2 font-medium">Market</th>
+                <th scope="col" className="px-4 py-2 font-medium">Report</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Move</th>
+                <th scope="col" className="hidden px-4 py-2 font-medium sm:table-cell">Liquidated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {EVIDENCE.map((e) => (
+                <tr key={e.symbol} className="border-t border-border align-top">
+                  <td className="px-4 py-2.5 font-mono font-semibold">{e.symbol}</td>
+                  <td className="px-4 py-2.5 text-muted">{e.date}, after close</td>
+                  <td className="px-4 py-2.5 text-right">
+                    <span className={`font-mono ${e.move.startsWith("-") ? "text-danger" : "text-safe"}`}>{e.move}</span>
+                    {e.note && <span className="block text-xs text-muted">{e.note}</span>}
+                  </td>
+                  <td className="hidden px-4 py-2.5 text-muted sm:table-cell">{e.hit}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="border-t border-border px-4 py-3 text-xs text-muted">
+            At 10x with Phoenix&apos;s default maintenance margin, a position is liquidated after roughly a 5% adverse move.
+          </p>
+        </Panel>
+      </section>
+
+      <CatalystStrip />
+
+      <section aria-labelledby="how-heading" className="space-y-3">
+        <h2 id="how-heading" className="text-sm font-semibold">
+          How it works
+        </h2>
+        <ol className="grid gap-2 sm:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="rounded-lg border border-border bg-surface p-4">
+              <p className="text-xs font-medium text-muted">Step {i + 1}</p>
+              <p className="mt-1 font-semibold">{s.title}</p>
+              <p className="mt-1 text-sm text-muted">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
