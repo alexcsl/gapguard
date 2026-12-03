@@ -1,0 +1,218 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { BoardMarket, BoardResponse } from "@/lib/web/api-types";
+import type { EventRisk, MarketRisk } from "@/lib/web/market";
+import { countdown, pct, shortDate, usd } from "@/lib/web/format";
+import { useNow } from "@/lib/web/use-now";
+import { Panel, Skeleton, buttonClass, focusRing } from "./ui";
+
+const CONCURRENCY = 3;
+const EARNINGS_SOON_MS = 14 * 86_400_000;
+
+type Filter = "soon" | "equities" | "commodities";
+type Risk = Pick<MarketRisk, "events"> | "error";
+
+function priority(m: BoardMarket): number {
+  return m.nextEarnings ? Date.parse(m.nextEarnings) : Number.MAX_SAFE_INTEGER - (m.openInterestUsd ?? 0);
+}
+
+function headline(risk: Risk | undefined, m: BoardMarket): EventRisk | null {
+  if (!risk || risk === "error") return null;
+  const kind = m.assetClass === "commodities" ? "weekend" : "earnings";
+  return risk.events.find((e) => e.kind === kind) ?? null;
+}
+
+function safeCell(lev: number, max: number) {
+  const tone = lev >= max ? "text-safe" : lev <= max / 3 ? "text-danger" : "text-warn";
+  return <span className={`font-mono ${tone}`}>{lev.toFixed(1)}x</span>;
+}
+
+export function BoardView() {
+  const [markets, setMarkets] = useState<BoardMarket[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [risks, setRisks] = useState<Record<string, Risk>>({});
+  const [filter, setFilter] = useState<Filter>("equities");
+  const now = useNow();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/board")
+      .then(async (r) => {
+        const body = await r.json();
+        if (!r.ok) throw new Error(body.error ?? "Could not load markets.");
+        return body as BoardResponse;
+      })
+      .then((b) => !cancelled && setMarkets([...b.markets].sort((x, y) => priority(x) - priority(y))))
+      .catch((e: Error) => !cancelled && setError(e.message));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!markets) return;
+    let cancelled = false;
+    const queue = [...markets];
+    const worker = async () => {
+      while (!cancelled && queue.length > 0) {
+        const m = queue.shift()!;
+        const risk: Risk = await fetch(`/api/market/${m.symbol}`)
+          .then(async (r): Promise<Risk> => (r.ok ? ((await r.json()) as MarketRisk) : "error"))
+          .catch(() => "error" as const);
+        if (!cancelled) setRisks((prev) => ({ ...prev, [m.symbol]: risk }));
+      }
+    };
+    Array.from({ length: CONCURRENCY }, worker);
+    return () => {
+      cancelled = true;
+    };
+  }, [markets]);
+
+  const rows = useMemo(() => {
+    if (!markets) return [];
+    const t = now ?? Date.now();
+    if (filter === "commodities") return markets.filter((m) => m.assetClass === "commodities");
+    if (filter === "equities") return markets.filter((m) => m.assetClass !== "commodities");
+    return markets.filter((m) => m.nextEarnings && Date.parse(m.nextEarnings) - t < EARNINGS_SOON_MS);
+  }, [markets, filter, now]);
+
+  const loaded = Object.keys(risks).length;
+  const tabs: [Filter, string][] = [
+    ["equities", "All equities"],
+    ["soon", "Earnings in 14 days"],
+    ["commodities", "Commodities"],
+  ];
+
+  return (
+    <div className="space-y-5 pt-8">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Gap board</h1>
+        <p className="max-w-2xl text-sm text-muted text-pretty">
+          Every Phoenix equity and commodity perp, measured against its own past earnings and weekend closes. &quot;Safe leverage&quot; is
+          the highest leverage at which no past event would have liquidated a fresh position. No wallet needed.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-lg bg-surface-2 p-1" role="group" aria-label="Filter">
+          {tabs.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
+              className={`h-9 rounded-md px-3 text-sm font-medium ${filter === key ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"} ${focusRing}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {markets && loaded < markets.length && (
+          <span className="text-xs text-muted" aria-live="polite">
+            Measuring history: {loaded} of {markets.length} markets
+          </span>
+        )}
+      </div>
+
+      {error && (
+        <Panel className="p-4 text-sm">
+          <span className="text-muted">{error}</span>
+        </Panel>
+      )}
+
+      <Panel className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="text-left text-xs text-muted">
+            <tr>
+              <th scope="col" className="px-4 py-2 font-medium">Market</th>
+              <th scope="col" className="px-4 py-2 font-medium">Next catalyst</th>
+              <th scope="col" className="px-4 py-2 text-right font-medium">Worst past move</th>
+              <th scope="col" className="px-4 py-2 text-right font-medium">Safe long</th>
+              <th scope="col" className="px-4 py-2 text-right font-medium">Safe short</th>
+              <th scope="col" className="hidden px-4 py-2 text-right font-medium md:table-cell">Open interest</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!markets &&
+              !error &&
+              Array.from({ length: 8 }, (_, i) => (
+                <tr key={i} className="border-t border-border">
+                  <td colSpan={6} className="px-4 py-3">
+                    <Skeleton className="h-4 w-full" />
+                  </td>
+                </tr>
+              ))}
+            {rows.map((m) => {
+              const risk = risks[m.symbol];
+              const ev = headline(risk, m);
+              return (
+                <tr key={m.symbol} className="border-t border-border hover:bg-surface-2">
+                  <td className="px-4 py-2.5">
+                    <Link href={`/m/${m.symbol}`} className={`block rounded ${focusRing}`}>
+                      <span className="font-mono font-semibold">{m.symbol}</span>
+                      <span className="block max-w-48 truncate text-xs text-muted">{m.name}</span>
+                    </Link>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {m.nextEarnings ? (
+                      <>
+                        <span>Earnings {shortDate(m.nextEarnings)}</span>
+                        {now !== null && (
+                          <span className="block text-xs text-muted">{countdown(m.nextEarnings, m.nextEarningsEnd ?? m.nextEarnings, now)}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-muted">Weekend close</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    {risk === undefined ? (
+                      <Skeleton className="ml-auto h-4 w-14" />
+                    ) : ev && ev.samples > 0 ? (
+                      <>
+                        <span className="font-mono">{pct(ev.max)}</span>
+                        <span className="block text-xs text-muted">
+                          {ev.samples} {ev.kind === "earnings" ? "reports" : "weekends"}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-muted">n/a</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeLong, m.maxLeverage) : "n/a"}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeShort, m.maxLeverage) : "n/a"}
+                  </td>
+                  <td className="hidden px-4 py-2.5 text-right font-mono text-muted md:table-cell">
+                    {m.openInterestUsd !== null ? usd(m.openInterestUsd, true) : "n/a"}
+                  </td>
+                </tr>
+              );
+            })}
+            {markets && rows.length === 0 && (
+              <tr className="border-t border-border">
+                <td colSpan={6} className="px-4 py-3 text-muted">
+                  No earnings in the next 14 days.{" "}
+                  <button type="button" className="text-accent hover:underline" onClick={() => setFilter("equities")}>
+                    Show all equities
+                  </button>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </Panel>
+      <p className="text-xs text-faint">
+        Worst past move is the largest mark move from the last price before the event to the extreme within two hours after it.
+        Earnings use Phoenix candles where Phoenix was listed and Nasdaq daily gaps before that.
+      </p>
+      <Link href="/#check" className={buttonClass.secondary}>
+        Check my open positions
+      </Link>
+    </div>
+  );
+}

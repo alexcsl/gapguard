@@ -17,6 +17,12 @@ export function SiteHeader() {
         </Link>
         <nav className="ml-2 flex items-center text-sm text-muted">
           <Link
+            href="/board"
+            className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Board
+          </Link>
+          <Link
             href="/replay"
             className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >

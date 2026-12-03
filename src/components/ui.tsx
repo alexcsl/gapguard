@@ -50,6 +50,10 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <span className={`block animate-pulse rounded bg-surface-2 ${className}`} aria-hidden />;
 }
 
-export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-border bg-surface ${className}`}>{children}</section>;
+export function Panel({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
+  return (
+    <section id={id} className={`rounded-xl border border-border bg-surface ${className}`}>
+      {children}
+    </section>
+  );
 }

@@ -14,8 +14,8 @@ const EXAMPLE_WALLET = "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA";
 
 const STEPS = [
   { title: "Warn", body: "Every position is checked against the next earnings report, weekend close, CPI print and FOMC decision." },
-  { title: "Odds", body: "Liquidation distance is compared with that asset's own past moves, counted as plainly as \"3 of 48 past weekends\"." },
-  { title: "Fix", body: "Cut size or add collateral in one transaction, simulated on mainnet before you sign." },
+  { title: "Odds", body: "Liquidation distance is compared with that asset's own past moves, counted as plainly as \"3 of 48 past weekends\". Macro releases show Kalshi's implied odds." },
+  { title: "Fix", body: "Cut size or add collateral in one transaction, simulated on mainnet before you sign, or signed from a Telegram alert as a Blink." },
 ];
 
 export default function Home() {
@@ -33,7 +33,7 @@ export default function Home() {
               before the catalyst, shows how often that asset has moved far enough to liquidate you, and builds the fix.
             </p>
           </div>
-          <Panel className="p-4 sm:p-5">
+          <Panel className="scroll-mt-20 p-4 sm:p-5" id="check">
             <WalletEntry />
           </Panel>
           <div className="flex flex-wrap gap-x-6">
@@ -42,6 +42,15 @@ export default function Home() {
             className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
           >
             See a replay: a 10x CRM long through Dec 2 earnings
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
+          <Link
+            href="/board"
+            className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
+          >
+            Gap board: the leverage that survived every past gap, per market
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
               <path d="M3 8h10M9 4l4 4-4 4" />
             </svg>

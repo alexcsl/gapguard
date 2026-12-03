@@ -44,3 +44,5 @@ next-env.d.ts
 /data/
 .vercel
 .env*
+/.vitest/
+.next-dev.log

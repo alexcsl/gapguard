@@ -30,6 +30,9 @@ export interface MarketConfig {
 export interface MarketStats {
   symbol: string;
   mark_price: number;
+  open_interest?: number;
+  day_volume_usd?: number;
+  prev_day_mark_price?: number;
 }
 
 export interface PositionMargin {
@@ -127,11 +130,15 @@ export class PhoenixHttp {
     return m;
   }
 
-  async markPrices(): Promise<Map<string, number>> {
+  async statsLatest(): Promise<MarketStats[]> {
     const res = await this.cache.get("stats", TTL_SHORT, () =>
       this.json<{ markets: MarketStats[] }>(`${this.apiUrl}/v1/markets/stats/latest`),
     );
-    return new Map(res.markets.map((s) => [s.symbol, s.mark_price]));
+    return res.markets;
+  }
+
+  async markPrices(): Promise<Map<string, number>> {
+    return new Map((await this.statsLatest()).map((s) => [s.symbol, s.mark_price]));
   }
 
   traderState(wallet: string): Promise<TraderStateResponse> {

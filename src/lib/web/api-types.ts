@@ -102,3 +102,27 @@ export interface ReplayResponse {
   bars: ReplayBar[];
   scenarios: ReplayScenario[];
 }
+
+export interface BoardMarket {
+  symbol: string;
+  name: string | null;
+  assetClass: import("@/lib/types").AssetClass;
+  maxLeverage: number;
+  maintenance: number;
+  mark: number | null;
+  dayChange: number | null;
+  openInterestUsd: number | null;
+  dayVolumeUsd: number | null;
+  nextEarnings: string | null;
+  nextEarningsEnd: string | null;
+}
+
+export interface BoardResponse {
+  generatedAt: string;
+  markets: BoardMarket[];
+}
+
+export interface MacroOddsResponse {
+  generatedAt: string;
+  odds: import("@/lib/kalshi").MacroOdds[];
+}
