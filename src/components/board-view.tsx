@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { MIN_SAMPLES_FOR_HIT_RATE } from "@/lib/types";
 import type { BoardMarket, BoardResponse } from "@/lib/web/api-types";
 import type { EventRisk, MarketRisk } from "@/lib/web/market";
 import { countdown, pct, shortDate, usd } from "@/lib/web/format";
@@ -24,8 +25,8 @@ function headline(risk: Risk | undefined, m: BoardMarket): EventRisk | null {
   return risk.events.find((e) => e.kind === kind) ?? null;
 }
 
-function safeCell(lev: number, max: number) {
-  const tone = lev >= max ? "text-safe" : lev <= max / 3 ? "text-danger" : "text-warn";
+function safeCell(lev: number, max: number, samples: number) {
+  const tone = samples < MIN_SAMPLES_FOR_HIT_RATE ? "text-faint" : lev >= max ? "text-safe" : lev <= max / 3 ? "text-danger" : "text-warn";
   return <span className={`font-mono ${tone}`}>{lev.toFixed(1)}x</span>;
 }
 
@@ -123,14 +124,14 @@ export function BoardView() {
       )}
 
       <Panel className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full text-sm">
           <thead className="text-left text-xs text-muted">
             <tr>
               <th scope="col" className="px-4 py-2 font-medium">Market</th>
-              <th scope="col" className="px-4 py-2 font-medium">Next catalyst</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">Worst past move</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">Safe long</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">Safe short</th>
+              <th scope="col" className="hidden px-4 py-2 font-medium sm:table-cell">Next catalyst</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Worst move</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Safe long</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Safe short</th>
               <th scope="col" className="hidden px-4 py-2 text-right font-medium md:table-cell">Open interest</th>
             </tr>
           </thead>
@@ -153,9 +154,12 @@ export function BoardView() {
                     <Link href={`/m/${m.symbol}`} className={`block rounded ${focusRing}`}>
                       <span className="font-mono font-semibold">{m.symbol}</span>
                       <span className="block max-w-48 truncate text-xs text-muted">{m.name}</span>
+                      {m.nextEarnings && (
+                        <span className="block text-xs text-muted sm:hidden">Earnings {shortDate(m.nextEarnings)}</span>
+                      )}
                     </Link>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="hidden px-4 py-2.5 sm:table-cell">
                     {m.nextEarnings ? (
                       <>
                         <span>Earnings {shortDate(m.nextEarnings)}</span>
@@ -167,7 +171,7 @@ export function BoardView() {
                       <span className="text-muted">Weekend close</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="px-3 py-2.5 text-right sm:px-4">
                     {risk === undefined ? (
                       <Skeleton className="ml-auto h-4 w-14" />
                     ) : ev && ev.samples > 0 ? (
@@ -181,11 +185,11 @@ export function BoardView() {
                       <span className="text-muted">n/a</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right">
-                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeLong, m.maxLeverage) : "n/a"}
+                  <td className="px-3 py-2.5 text-right sm:px-4">
+                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeLong, m.maxLeverage, ev.samples) : "n/a"}
                   </td>
-                  <td className="px-4 py-2.5 text-right">
-                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeShort, m.maxLeverage) : "n/a"}
+                  <td className="px-3 py-2.5 text-right sm:px-4">
+                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeShort, m.maxLeverage, ev.samples) : "n/a"}
                   </td>
                   <td className="hidden px-4 py-2.5 text-right font-mono text-muted md:table-cell">
                     {m.openInterestUsd !== null ? usd(m.openInterestUsd, true) : "n/a"}
@@ -208,7 +212,8 @@ export function BoardView() {
       </Panel>
       <p className="text-xs text-faint">
         Worst past move is the largest mark move from the last price before the event to the extreme within two hours after it.
-        Earnings use Phoenix candles where Phoenix was listed and Nasdaq daily gaps before that.
+        Earnings use Phoenix candles where Phoenix was listed and Nasdaq daily gaps before that. Grey leverage means fewer than three
+        past events, too few to rely on.
       </p>
       <Link href="/#check" className={buttonClass.secondary}>
         Check my open positions
