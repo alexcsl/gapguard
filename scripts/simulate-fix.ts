@@ -87,7 +87,13 @@ async function run() {
   console.log(`trader state: ${source}`);
   console.log(`wallet: ${WALLET}`);
 
-  const builder = createTxBuilder({ rpcUrl: RPC_URL, apiUrl: API_URL });
+  const builderAuthority = process.env.FLIGHT_BUILDER_AUTHORITY?.trim();
+  console.log(`flight: ${builderAuthority ?? "off"}`);
+  const builder = createTxBuilder({
+    rpcUrl: RPC_URL,
+    apiUrl: API_URL,
+    flight: builderAuthority ? { builderAuthority, builderPdaIndex: 0, builderSubaccountIndex: 0 } : undefined,
+  });
   const cases: [string, Position, FixPlan][] = [
     [`reduce ${REDUCE_UNITS} ${SYMBOL}`, position, plan("reduce", -Math.sign(position.size) * REDUCE_UNITS, 0)],
     [`add_collateral ${ADD_USDC} USDC`, position, plan("add_collateral", 0, ADD_USDC)],
