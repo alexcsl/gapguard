@@ -10,6 +10,8 @@ const EVIDENCE = [
   { symbol: "CRM", date: "Dec 2", move: "-13.0%", note: "within one hour", hit: "10x longs" },
 ];
 
+const EXAMPLE_WALLET = "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA";
+
 const STEPS = [
   { title: "Warn", body: "Every position is checked against the next earnings report, weekend close, CPI print and FOMC decision." },
   { title: "Odds", body: "Liquidation distance is compared with that asset's own past moves, counted as plainly as \"3 of 48 past weekends\"." },
@@ -39,6 +41,15 @@ export default function Home() {
             className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
           >
             See a replay: a 10x CRM long through Dec 2 earnings
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
+          <Link
+            href={`/w/${EXAMPLE_WALLET}`}
+            className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline sm:ml-6 ${focusRing}`}
+          >
+            Scan a live Phoenix wallet with 100+ positions
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
               <path d="M3 8h10M9 4l4 4-4 4" />
             </svg>
