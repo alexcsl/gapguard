@@ -36,7 +36,12 @@ export const phoenixHttp = () => singletons().http;
 
 export function txBuilder(): GapguardTxBuilder {
   const s = singletons();
-  s.builder ??= createTxBuilder({ rpcUrl: SOLANA_RPC_URL, apiUrl: PHOENIX_API_URL });
+  const builderAuthority = process.env.FLIGHT_BUILDER_AUTHORITY?.trim();
+  s.builder ??= createTxBuilder({
+    rpcUrl: SOLANA_RPC_URL,
+    apiUrl: PHOENIX_API_URL,
+    flight: builderAuthority ? { builderAuthority, builderPdaIndex: 0, builderSubaccountIndex: 0 } : undefined,
+  });
   return s.builder;
 }
 
