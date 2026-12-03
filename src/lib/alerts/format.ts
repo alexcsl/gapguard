@@ -1,5 +1,6 @@
 import type { WalletScan } from "../scan";
 import type { FixPlan, Position, RiskAssessment, RiskLevel } from "../types";
+import { blinkUrl } from "../web/actions";
 
 export interface Button {
   text: string;
@@ -106,6 +107,9 @@ export function formatAlert(
     buttons: [
       { text: "Review fix", url: fixLink(opts.appUrl, p.wallet, p.symbol) },
       { text: "Mute this event", callbackData: opts.muteData },
+      ...(opts.fix?.kind === "reduce" && /^https:\/\//.test(opts.appUrl)
+        ? [{ text: "Sign cut in wallet", url: blinkUrl(opts.appUrl, p.wallet, p.symbol, p.subaccountIndex) }]
+        : []),
     ],
   };
 }

@@ -50,6 +50,10 @@ describe("formatAlert", () => {
     expect(msg.buttons).toEqual([
       { text: "Review fix", url: `https://gapguard.app/w/${WALLET}?symbol=AVGO` },
       { text: "Mute this event", callbackData: "mute:7" },
+      {
+        text: "Sign cut in wallet",
+        url: `https://dial.to/?action=${encodeURIComponent(`solana-action:https://gapguard.app/api/actions/fix?wallet=${WALLET}&symbol=AVGO&sub=0`)}&cluster=mainnet`,
+      },
     ]);
     expect(msg.text).not.toMatch(/—/);
   });
@@ -78,7 +82,7 @@ describe("formatAlert", () => {
     expect(tg.text).toContain(`Review fix: http://localhost:3000/w/${WALLET}?symbol=AVGO`);
     expect(tg.keyboard.inline_keyboard.flat()).toEqual([{ text: "Mute this event", callback_data: "mute:7" }]);
     const pub = toTelegram(formatAlert(fixtureAssessment(), { now: NOW, appUrl: "https://gapguard.app", fix, muteData: "mute:7" }));
-    expect(pub.keyboard.inline_keyboard.flat()).toHaveLength(2);
+    expect(pub.keyboard.inline_keyboard.flat()).toHaveLength(3);
   });
 
   it("renders plain text for dry runs", () => {

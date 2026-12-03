@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { FixPlan, RiskAssessment } from "@/lib/types";
 import type { FixRequest, FixResponse, WebPositionScan } from "@/lib/web/api-types";
 import { fixTitle, hitCount, pct, shortAddress, units } from "@/lib/web/format";
+import { blinkUrl } from "@/lib/web/actions";
 import { buttonClass } from "./ui";
 
 type RunState =
@@ -194,6 +195,14 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
           ))}
         </ul>
       )}
+      <a
+        href={blinkUrl(typeof window === "undefined" ? "" : window.location.origin, wallet, scan.position.symbol, scan.position.subaccountIndex)}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-block text-sm text-accent hover:underline"
+      >
+        Open as a Blink to sign from another wallet or device
+      </a>
     </div>
   );
 }
