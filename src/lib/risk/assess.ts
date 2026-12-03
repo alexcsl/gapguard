@@ -4,6 +4,13 @@ import { currentLiquidationPrice, distanceToLiquidation } from "./liquidation";
 
 export const DANGER_HIT_RATE = 0.25;
 export const EARNINGS_FALLBACK_MOVE = 0.1;
+export const MACRO_FALLBACK_MOVE: Record<Position["assetClass"], number> = {
+  crypto: 0.06,
+  equities: 0.03,
+  preipo: 0.03,
+  commodities: 0.03,
+  fx: 0.01,
+};
 const EPSILON = 1e-12;
 
 export interface GeneralBound {
@@ -48,6 +55,10 @@ export function generalBound(p: Position, c: Catalyst): GeneralBound {
   }
   if (c.kind === "weekend" && (p.assetClass === "equities" || p.assetClass === "commodities")) {
     return { value: cap, reason: `using the ${pct(cap)} weekend price cap as a guide, the reopen can jump further` };
+  }
+  if (c.kind === "macro") {
+    const move = MACRO_FALLBACK_MOVE[p.assetClass];
+    return { value: move, reason: `assuming a ${pct(move)} move on the release as a guide` };
   }
   return { value: cap, reason: `using a ${pct(cap)} move (one max leverage step) as a guide` };
 }

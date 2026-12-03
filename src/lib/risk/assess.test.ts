@@ -74,6 +74,13 @@ describe("assessRisk", () => {
     ]);
   });
 
+  it("does not flag low-leverage crypto as danger on a macro release", () => {
+    const fomc: Catalyst = { ...earnings, symbol: "ETH", kind: "macro", label: "FOMC decision", source: "macro_static" };
+    const p = position({ symbol: "ETH", assetClass: "crypto", maxLeverage: 5, liquidationPrice: 83 });
+    expect(assessRisk(p, fomc, stats([], { kind: "macro" })).level).toBe("safe");
+    expect(assessRisk(position({ assetClass: "crypto", liquidationPrice: 95 }), fomc, stats([], { kind: "macro" })).level).toBe("danger");
+  });
+
   it("is safe when the history never comes close", () => {
     const p = position({ collateral: 400 });
     const a = assessRisk(p, earnings, stats([-0.03, 0.02, -0.04, 0.05]));
