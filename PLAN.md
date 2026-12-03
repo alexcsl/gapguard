@@ -170,7 +170,7 @@ Revised Dec 3 for no test funds: fixes are shown as mainnet simulations on a rea
 
 - [ ] Public GitHub repo, README with setup, architecture, limits, threat model
 - [ ] Demo video under 3 min
-- [ ] Live URL
+- [x] Live URL: https://gapguard-vert.vercel.app
 - [ ] Mention Helius (and OrbitFlare if used)
 - [ ] State what was built during the hackathon
 - [ ] Submitted before Dec 8 20:00 WIB

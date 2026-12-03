@@ -23,8 +23,14 @@ Done
 - Builder tested bot and web: all working. Flight builder registered (7rLu...54Wf, 2 bps). Flight-wrapped reduce simulates on mainnet and collects the builder fee; no onboarding needed.
 - First real alerts delivered to Telegram (SILVER, CBRS danger; COPPER watch) with a 48h lead.
 
+- Web deployed to Vercel: https://gapguard-vert.vercel.app. Scan, fix simulation, replay and Nasdaq history all work from Vercel.
+- Gap board (`/board`) and market pages (`/m/[symbol]`) with a pre-trade leverage check and share images.
+- Kalshi implied odds on FOMC and CPI catalysts.
+- Fixes served as Solana Actions; alerts carry a "Sign cut in wallet" Blink button.
+- 107 tests passing, typecheck, lint and build clean.
+
 Next
-- Deploy: web on Vercel, worker on Railway or Fly (SQLite needs a volume).
+- Host the Telegram worker so the bot answers while the PC is off (Railway or Fly, or Vercel webhook plus a hosted store).
 - Find retail wallets with equity positions once the Helius RPC key is available.
 - Dec 6: go/no-go on the prediction-market hedge stretch.
 - Demo video on Dec 7.

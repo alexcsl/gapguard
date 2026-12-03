@@ -4,6 +4,8 @@ Gap-risk protection for Phoenix perps. Gapguard warns traders before earnings re
 
 Built for the Solana Perps and Prediction Markets hackathon, Dec 2026.
 
+Live: https://gapguard-vert.vercel.app (Gap board: [/board](https://gapguard-vert.vercel.app/board), example market: [/m/AVGO](https://gapguard-vert.vercel.app/m/AVGO)). Telegram: [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot).
+
 ![Replay of CRM earnings on Dec 2](docs/img/replay.png)
 
 ## The problem
@@ -26,7 +28,10 @@ At 10x with Phoenix's default maintenance margin, a position is liquidated after
 1. **Warn.** Every open position is checked against each catalyst in the next 14 days: earnings dates and session times published by Phoenix, the weekend window when Phoenix prices the market internally, and US CPI and FOMC releases.
 2. **Odds.** Distance to liquidation is compared with that asset's own history on the same kind of event, stated plainly: "5 of 35 past weekends would reach it". With too little history, Gapguard says so and uses a stated guide move instead of guessing.
 3. **Fix.** Cut size (reduce-only market order) or add collateral, built for the real position and simulated on mainnet before the trader signs.
-4. **Alert.** A Telegram bot ([@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot)) sends the warning ahead of the event, at a lead time the trader chooses, with a link straight to the fix.
+4. **Alert.** A Telegram bot ([@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot)) sends the warning ahead of the event, at a lead time the trader chooses, with a link straight to the fix and a "Sign cut in wallet" button.
+5. **Before the trade.** The Gap board lists every Phoenix equity and commodity perp with its next earnings, worst past move, and the highest leverage at which no past event would have liquidated a fresh position. Each market page replays every past earnings report and weekend against a side and leverage you pick. No wallet needed, and every page has a share image with the numbers.
+6. **Prediction-market odds.** FOMC and CPI catalysts show Kalshi's implied odds, and flag releases where traders disagree (top outcome under 80%), when a surprise and a gap are more likely.
+7. **Blinks.** Every cut is also a Solana Action (`/api/actions/fix`, discoverable through `/actions.json`), so the fix opens as a Blink and can be signed from Solflare, Phantom or any wallet on any device. The Action refuses to build for any wallet other than the position owner.
 
 ![Dashboard](docs/img/dashboard.png)
 
@@ -85,7 +90,8 @@ Useful scripts:
 
 - Hourly candles understate intra-hour extremes, so historical moves are slightly conservative.
 - Phoenix equity markets are months old. Earnings history leans on Nasdaq's public endpoints, which are unofficial and can fail; Gapguard then uses Phoenix history only and says so.
-- Macro releases have no per-asset history yet; they use a stated guide move.
+- Macro releases have no per-asset history yet; they use a stated guide move. Kalshi odds are shown as context and do not change the risk level.
+- "Safe leverage" on the board is historical: the highest leverage no past event would have liquidated. With fewer than three past events it is greyed out.
 - Fix projections ignore fees and leverage tier changes after a cut.
 - Reduce-only fixes are market orders with no price limit.
 - Gapguard does not predict direction. It reports how often past moves of the same kind were large enough to liquidate the position.
@@ -104,6 +110,5 @@ Everything in this repository was written between Dec 3 and Dec 8, 2026. It uses
 
 ## Next
 
-- Hedge suggestions with prediction markets (PREDICT pm-AMM gap markets or Kalshi via DFlow).
-- Phoenix Flight builder routing on every order fix.
+- Hedge execution with prediction markets: buy the Kalshi outcome that hurts the position through DFlow, or a PREDICT pm-AMM gap market.
 - A Solflare entry point so traders see gap risk where they already trade.
