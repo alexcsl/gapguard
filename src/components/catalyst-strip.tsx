@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { CatalystsResponse, UpcomingCatalyst } from "@/lib/web/api-types";
 import { countdown, utcDateTime } from "@/lib/web/format";
 import { useNow } from "@/lib/web/use-now";
+import { oddsForCatalyst } from "@/lib/kalshi";
+import { MacroOddsLine, useMacroOdds } from "./macro-odds";
 import { buttonClass, Skeleton } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; catalysts: UpcomingCatalyst[] };
@@ -23,6 +26,7 @@ export function CatalystStrip() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const now = useNow();
+  const odds = useMacroOdds();
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +49,7 @@ export function CatalystStrip() {
         <h2 id="upcoming-heading" className="text-sm font-semibold">
           Upcoming catalysts on Phoenix
         </h2>
-        <span className="text-xs text-muted">Earnings from Phoenix market metadata, macro from BLS and the Fed</span>
+        <span className="text-xs text-muted">Earnings from Phoenix market metadata, macro from BLS and the Fed, odds from Kalshi</span>
       </div>
       {state.status === "loading" && (
         <ul className="flex gap-2 overflow-hidden" aria-busy="true" aria-label="Loading catalysts">
@@ -71,20 +75,30 @@ export function CatalystStrip() {
           <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">No scheduled catalysts found.</p>
         ) : (
           <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2">
-            {state.catalysts.map((c) => (
-              <li
-                key={`${c.symbol}-${c.startsAt}-${c.label}`}
-                className="w-48 shrink-0 snap-start rounded-lg border border-border bg-surface p-3"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-mono text-sm font-semibold">{c.kind === "macro" ? macroTitle(c.label) : c.symbol}</span>
-                  {now !== null && <span className="shrink-0 text-xs text-muted">{countdown(c.startsAt, c.endsAt, now)}</span>}
-                </div>
-                <p className="mt-1 truncate text-xs text-muted">{c.kind === "macro" ? c.label : c.name ?? c.label}</p>
-                <p className="mt-2 text-xs">{kindLabel(c)}</p>
-                <p className="text-xs text-muted">{utcDateTime(c.startsAt)}</p>
-              </li>
-            ))}
+            {state.catalysts.map((c) => {
+              const o = c.kind === "macro" && odds ? oddsForCatalyst(odds, c.label, c.endsAt) : null;
+              return (
+                <li
+                  key={`${c.symbol}-${c.startsAt}-${c.label}`}
+                  className="w-48 shrink-0 snap-start rounded-lg border border-border bg-surface p-3"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    {c.kind === "macro" ? (
+                      <span className="truncate font-mono text-sm font-semibold">{macroTitle(c.label)}</span>
+                    ) : (
+                      <Link href={`/m/${c.symbol}`} className="truncate font-mono text-sm font-semibold text-accent hover:underline">
+                        {c.symbol}
+                      </Link>
+                    )}
+                    {now !== null && <span className="shrink-0 text-xs text-muted">{countdown(c.startsAt, c.endsAt, now)}</span>}
+                  </div>
+                  <p className="mt-1 truncate text-xs text-muted">{c.kind === "macro" ? c.label : c.name ?? c.label}</p>
+                  <p className="mt-2 text-xs">{kindLabel(c)}</p>
+                  <p className="text-xs text-muted">{utcDateTime(c.startsAt)}</p>
+                  {o && <MacroOddsLine odds={o} compact />}
+                </li>
+              );
+            })}
           </ul>
         ))}
     </section>
