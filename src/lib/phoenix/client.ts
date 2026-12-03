@@ -153,7 +153,7 @@ export class PhoenixHttp {
   hourlyHistory(symbol: string, toMs = Date.now()): Promise<CandleBar[]> {
     return this.cache.get(`candles:${symbol}`, TTL_LONG, async () => {
       const base = `${this.apiUrl}/v1/candles_v2/${encodeURIComponent(symbol)}`;
-      let url: string | null = `${base}?timeframe=1h&from=${HISTORY_START_MS}&to=${toMs}&limit=1000`;
+      let url: string | null = `${base}?timeframe=1h&from=${HISTORY_START_MS}&to=${toMs}&limit=10000`;
       const bars: CandleBar[] = [];
       for (let i = 0; url && i < MAX_CANDLE_PAGES; i++) {
         const page: CandlesPage = await this.json<CandlesPage>(url);
