@@ -24,7 +24,7 @@ Equity markets use an extended calendar (24/5 with overnight sessions). INTERNAL
 
 | Symbol | Earnings | Worst move | Max leverage |
 |---|---|---|---|
-| CRDO | 2026-12-01 amc | -16.0% | 10x |
+| CRDO | 2026-12-01 amc | -13.0% from the close (-16.0% from 15:00 ET) | 10x |
 | MRVL | 2026-12-01 amc | -9.4% | 10x |
 | SNOW | 2026-12-02 amc | +13.0% (shorts hit) | 10x |
 | CRM | 2026-12-02 amc | -13.0% (in one hour) | 10x |
