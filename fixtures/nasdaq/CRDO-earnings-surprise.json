@@ -1,0 +1,68 @@
+{
+  "data": {
+    "symbol": "crdo",
+    "chart": [
+      {
+        "x": "1796083200",
+        "y": "-0.17"
+      },
+      {
+        "x": "1788220800",
+        "y": "-0.15"
+      },
+      {
+        "x": "1780272000",
+        "y": "0.15"
+      },
+      {
+        "x": "1772409600",
+        "y": "0.13"
+      }
+    ],
+    "earningsSurpriseTable": {
+      "headers": {
+        "fiscalQtrEnd": "Fiscal Quarter End",
+        "dateReported": "Date Reported",
+        "eps": "Earnings Per Share*",
+        "consensusForecast": "Consensus EPS* Forecast",
+        "percentageSurprise": "% Surprise"
+      },
+      "rows": [
+        {
+          "fiscalQtrEnd": "Oct 2026",
+          "dateReported": "12/1/2026",
+          "eps": 0.86,
+          "consensusForecast": "1.03",
+          "percentageSurprise": "-16.5"
+        },
+        {
+          "fiscalQtrEnd": "Jul 2026",
+          "dateReported": "9/1/2026",
+          "eps": 0.78,
+          "consensusForecast": "0.93",
+          "percentageSurprise": "-16.13"
+        },
+        {
+          "fiscalQtrEnd": "Apr 2026",
+          "dateReported": "6/1/2026",
+          "eps": 0.92,
+          "consensusForecast": "0.77",
+          "percentageSurprise": "19.48"
+        },
+        {
+          "fiscalQtrEnd": "Jan 2026",
+          "dateReported": "3/2/2026",
+          "eps": 0.82,
+          "consensusForecast": "0.69",
+          "percentageSurprise": "18.84"
+        }
+      ]
+    }
+  },
+  "message": null,
+  "status": {
+    "rCode": 200,
+    "bCodeMessage": null,
+    "developerMessage": null
+  }
+}

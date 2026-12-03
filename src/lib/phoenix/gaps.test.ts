@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { fixtureFetch } from "./fixtureFetch";
+import { summarize, type GapSample } from "./gaps";
+import { createPhoenixData } from "./index";
+
+const now = () => Date.parse("2026-12-04T00:00:00Z");
+
+describe("loadGapStats earnings", () => {
+  const data = createPhoenixData({ fetch: fixtureFetch(), now });
+
+  it("measures the CRM Dec 2 drop from Phoenix marks", async () => {
+    const s = await data.loadGapStats("CRM", "earnings");
+    const dec2 = s.sampleDetails.find((x) => x.startsAt === "2026-12-02T21:00:00.000Z")!;
+    expect(dec2.source).toBe("phoenix_mark_1h");
+    expect(dec2.move).toBeCloseTo(167.6 / 192.7 - 1, 6);
+    expect(dec2.complete).toBe(false);
+    expect(s.max).toBeGreaterThanOrEqual(Math.abs(dec2.move));
+  });
+
+  it("measures the CRDO Dec 1 drop from the 16:00 ET mark (the 15:00 ET hour fell a further 3.5%)", async () => {
+    const s = await data.loadGapStats("CRDO", "earnings");
+    const dec1 = s.sampleDetails.find((x) => x.startsAt === "2026-12-01T21:00:00.000Z")!;
+    expect(dec1.source).toBe("phoenix_mark_1h");
+    expect(dec1.complete).toBe(true);
+    expect(dec1.move).toBeCloseTo(102.06 / 117.26 - 1, 6);
+  });
+
+  it("fills older quarters from Nasdaq daily gaps and tags them", async () => {
+    const s = await data.loadGapStats("CRM", "earnings");
+    const nasdaq = s.sampleDetails.filter((x) => x.source === "nasdaq_daily_close_to_open");
+    expect(nasdaq.length).toBeGreaterThanOrEqual(3);
+    expect(s.samples).toBe(s.moves.length);
+    expect(s.sampleDetails.every((x) => Date.parse(x.startsAt) < now())).toBe(true);
+    expect(s.sampleDetails.some((x) => x.startsAt.startsWith("2027"))).toBe(false);
+  });
+
+  it("works without Nasdaq, using Phoenix history only", async () => {
+    const only = createPhoenixData({ fetch: fixtureFetch(), now, nasdaq: false });
+    const s = await only.loadGapStats("CRDO", "earnings");
+    expect(s.sampleDetails.every((x) => x.source === "phoenix_mark_1h")).toBe(true);
+    expect(s.samples).toBe(1);
+  });
+});
+
+describe("loadGapStats weekend", () => {
+  it("measures past INTERNAL weekends that Phoenix candles cover", async () => {
+    const data = createPhoenixData({ fetch: fixtureFetch(), now });
+    const s = await data.loadGapStats("CRM", "weekend");
+    expect(s.sampleDetails.map((x) => x.startsAt)).toContain("2026-11-21T01:00:00.000Z");
+    const w = s.sampleDetails.find((x) => x.startsAt === "2026-11-21T01:00:00.000Z")!;
+    expect(w.complete).toBe(true);
+    expect(Math.abs(w.move)).toBeLessThan(0.1);
+  });
+
+  it("has no samples for crypto", async () => {
+    const data = createPhoenixData({ fetch: fixtureFetch(), now });
+    const s = await data.loadGapStats("BTC", "weekend");
+    expect(s.samples).toBe(0);
+  });
+});
+
+describe("summarize", () => {
+  it("computes percentiles over absolute moves", () => {
+    const mk = (move: number, i: number): GapSample => ({
+      startsAt: `2026-0${i + 1}-01T00:00:00.000Z`,
+      endsAt: `2026-0${i + 1}-02T00:00:00.000Z`,
+      move,
+      source: "phoenix_mark_1h",
+      complete: true,
+    });
+    const s = summarize("X", "weekend", [-0.1, 0.02, 0.04, -0.03, 0.05].map(mk));
+    expect(s.moves).toEqual([-0.1, 0.02, 0.04, -0.03, 0.05]);
+    expect(s.p50).toBeCloseTo(0.04, 9);
+    expect(s.p90).toBeCloseTo(0.08, 9);
+    expect(s.max).toBeCloseTo(0.1, 9);
+  });
+});
