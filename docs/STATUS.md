@@ -15,9 +15,13 @@ Done
 - Macro false alarms fixed (per-asset-class guide moves).
 - 97 tests passing, typecheck, lint and build clean.
 
+- Browser pass (headless Edge, desktop and 500px): fixed CRDO figure consistency, collapsed mobile input, macro card titles, landing link layout. Added live example wallet link and `/replay?at=end`.
+- Cold scan of the 112-position wallet: 40s (was 570s). Worker tick: 49s, no failures.
+- README with architecture, risk model, limits, threat model and screenshots. DEPLOY.md and TESTING.md.
+- Flight wired: set FLIGHT_BUILDER_AUTHORITY to route order fixes through the builder (pda index 0, subaccount 0 assumed, unverified).
+
 Next
-- Builder: register Phoenix Flight with a fresh Solflare account; send the public address.
-- Browser pass on all pages (desktop and phone width), then polish.
+- Builder: manual test pass with docs/TESTING.md; register Phoenix Flight and send the public address.
 - Deploy: web on Vercel, worker on Railway or Fly (SQLite needs a volume).
 - Find retail wallets with equity positions once the Helius RPC key is available.
 - README: architecture, limits, threat model. Demo video on Dec 7.

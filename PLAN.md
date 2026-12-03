@@ -156,13 +156,15 @@ Each agent works against mocks of the interfaces until integration on Dec 5 even
 
 ## Demo script (under 3 min)
 
-1. 0:00 Problem: CRM on Phoenix, -13% in one hour after earnings on Dec 2. A 10x long was gone before anyone could react.
-2. 0:25 Connect wallet with an NVDA or AVGO position. Dashboard: "AVGO earnings Tue after close. 3 of 4 past moves would liquidate you."
-3. 0:55 Telegram alert arrives two hours before the close, with the fix link.
-4. 1:20 Tap "Cut size 50%": liquidation distance goes from 6% to 18%, hit rate from 3/4 to 0/4. Sign in the wallet. Confirmation.
-5. 1:50 Replay the CRM event against the original and the fixed position side by side.
-6. 2:20 Why Solana and Phoenix: 24/7 equity perps exist only on-chain; every fix routes through Flight, which is the business model.
-7. 2:45 Close: what is next (Kalshi hedges, Solflare entry point).
+Revised Dec 3 for no test funds: fixes are shown as mainnet simulations on a real wallet.
+
+1. 0:00 Problem: CRM on Phoenix, -13% in one hour after earnings on Dec 2. Home page evidence table.
+2. 0:20 Replay CRM: press Play. Original 10x long liquidated at 21:00 UTC; cut 50% survives.
+3. 0:50 Scan the live example wallet. Danger rows on top, e.g. a 19x oil or copper position 2.7% from liquidation with "5 of 35 past weekends would reach it".
+4. 1:25 Open the fix panel, Simulate "Cut size 50%": simulation passes on mainnet, liquidation distance and hit count before and after.
+5. 1:55 Telegram: /watch the wallet, show an alert with the Review fix button opening the same panel on a phone.
+6. 2:20 Why Solana and Phoenix: 24/7 equity perps exist on-chain; Phoenix publishes earnings, calendars and liquidation prices; fixes are user-signed and can route through Flight, which is the business model.
+7. 2:45 Close: next steps (prediction-market hedges, Solflare entry point).
 
 ## Submission checklist
 
