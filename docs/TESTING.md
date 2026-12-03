@@ -20,7 +20,7 @@ Run `npm run dev` (web) and, in a second terminal, `npm.cmd run worker` (bot). M
 - [ ] `/start` replies with a short explanation.
 - [ ] `/watch BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA` replies "Checking..." then a summary with the riskiest position.
 - [ ] `/status` shows the current summary.
-- [ ] `/lead 2880` (48h) makes the next weekend fall inside the alert window; within 5 minutes an alert should arrive for any watch or danger position. Then set `/lead 120` back.
+- [ ] `/lead 2880` (48h, the maximum) makes the next weekend fall inside the alert window; within 5 minutes an alert should arrive for any watch or danger position. Then set `/lead 120` back.
 - [ ] Press "Mute this event" on an alert; the same alert does not repeat.
 - [ ] `/unwatch` removes the wallet.
 

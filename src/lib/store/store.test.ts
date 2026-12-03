@@ -34,7 +34,7 @@ describe("subscriptions", () => {
   it("stores and clamps lead time per chat", () => {
     expect(store.leadTime("1")).toBe(DEFAULT_LEAD_MINUTES);
     expect(store.setLeadTime("1", 45, NOW)).toBe(45);
-    expect(store.setLeadTime("2", 5000, NOW)).toBe(1440);
+    expect(store.setLeadTime("2", 5000, NOW)).toBe(2880);
     expect(store.setLeadTime("3", 1, NOW)).toBe(15);
     store.subscribe("1", "W1", NOW);
     expect(store.subscriptions()[0].leadTimeMinutes).toBe(45);

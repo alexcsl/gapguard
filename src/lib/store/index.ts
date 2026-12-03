@@ -6,7 +6,7 @@ import type { RiskLevel, Subscription } from "../types";
 export const DEFAULT_DATABASE_PATH = "./data/gapguard.db";
 export const DEFAULT_LEAD_MINUTES = 120;
 export const MIN_LEAD_MINUTES = 15;
-export const MAX_LEAD_MINUTES = 1440;
+export const MAX_LEAD_MINUTES = 2880;
 export const MAX_WALLETS_PER_CHAT = 3;
 
 export interface AlertKey {
