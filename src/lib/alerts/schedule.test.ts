@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PhoenixDataClient } from "../phoenix";
-import { openStore, type Store } from "../store";
+import { asyncStore, openStore, type Store } from "../store";
 import { NOW, WALLET, fixtureAssessment, fixtureCatalyst, fixturePosition, fixtureScan } from "./fixtures";
 import type { AlertMessage } from "./format";
 import { muteAlert, runTick } from "./runner";
@@ -103,19 +103,19 @@ describe("runTick", () => {
     store.subscribe(CHAT, WALLET, NOW);
     const sent: AlertMessage[] = [];
     const sender = { send: async (_: string, m: AlertMessage) => void sent.push(m) };
-    const deps = { data: data(), store, appUrl: "https://g.app", log: () => {}, sender, now: () => NOW, forceLevel: "danger" as const };
+    const deps = { data: data(), store: asyncStore(store), appUrl: "https://g.app", log: () => {}, sender, now: () => NOW, forceLevel: "danger" as const };
     expect((await runTick(deps)).sent).toBe(1);
     expect((await runTick(deps)).sent).toBe(0);
     const muteId = Number(sent[0].buttons[1].callbackData!.split(":")[1]);
-    expect(muteAlert(store, muteId, "999")).toBe(false);
-    expect(muteAlert(store, muteId, CHAT)).toBe(true);
+    expect(await muteAlert(asyncStore(store), muteId, "999")).toBe(false);
+    expect(await muteAlert(asyncStore(store), muteId, CHAT)).toBe(true);
     expect(store.isMuted(catalystKey(CHAT, { ...assessment, position: fixturePosition() }), NOW)).toBe(true);
   });
 
   it("forgets the alert when sending fails so the next tick retries", async () => {
     store.subscribe(CHAT, WALLET, NOW);
     const sender = { send: async () => { throw new Error("403"); } };
-    const deps = { data: data(), store, appUrl: "https://g.app", log: () => {}, sender, now: () => NOW, forceLevel: "danger" as const };
+    const deps = { data: data(), store: asyncStore(store), appUrl: "https://g.app", log: () => {}, sender, now: () => NOW, forceLevel: "danger" as const };
     expect((await runTick(deps)).sent).toBe(0);
     expect(store.sentFor(catalystKey(CHAT, assessment))).toHaveLength(0);
   });
@@ -123,7 +123,7 @@ describe("runTick", () => {
   it("logs and skips wallets whose scan fails", async () => {
     store.subscribe(CHAT, WALLET, NOW);
     const logs: string[] = [];
-    const r = await runTick({ data: data(true), store, appUrl: "x", log: (m) => logs.push(m), sender: null, now: () => NOW });
+    const r = await runTick({ data: data(true), store: asyncStore(store), appUrl: "x", log: (m) => logs.push(m), sender: null, now: () => NOW });
     expect(r).toEqual({ wallets: 1, failed: 1, sent: 0 });
     expect(logs[0]).toContain("429");
   });
@@ -139,7 +139,7 @@ describe("runTick", () => {
     } as unknown as PhoenixDataClient;
     const logs: string[] = [];
     const extra = [{ wallet: WALLET, telegramChatId: "cli", leadTimeMinutes: 120, minLevel: "watch" as const }];
-    const r = await runTick({ data: flaky, store, appUrl: "x", log: (m) => logs.push(m), sender: null, now: () => NOW, forceLevel: "danger", extraSubscriptions: extra });
+    const r = await runTick({ data: flaky, store: asyncStore(store), appUrl: "x", log: (m) => logs.push(m), sender: null, now: () => NOW, forceLevel: "danger", extraSubscriptions: extra });
     expect(r).toEqual({ wallets: 1, failed: 1, sent: 1 });
     expect(logs[0]).toContain("BAD failed");
   });
@@ -148,7 +148,7 @@ describe("runTick", () => {
     const logs: string[] = [];
     const r = await runTick({
       data: data(),
-      store,
+      store: asyncStore(store),
       appUrl: "https://g.app",
       log: (m) => logs.push(m),
       sender: null,

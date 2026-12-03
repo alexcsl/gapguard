@@ -1,12 +1,12 @@
 import { Bot, InlineKeyboard, type Api, type Context } from "grammy";
 import type { PhoenixDataClient } from "../phoenix";
-import { MAX_LEAD_MINUTES, MAX_WALLETS_PER_CHAT, MIN_LEAD_MINUTES, type Store } from "../store";
+import { MAX_LEAD_MINUTES, MAX_WALLETS_PER_CHAT, MIN_LEAD_MINUTES, type AlertStore } from "../store/types";
 import { escapeHtml, formatDuration, formatSummary, shortWallet, type AlertMessage, type Button } from "./format";
 import { muteAlert, scanWalletResilient, type Log, type Sender } from "./runner";
 import { isWalletAddress } from "./wallet";
 
 export interface BotDeps {
-  store: Store;
+  store: AlertStore;
   data: PhoenixDataClient;
   log: Log;
 }
@@ -75,7 +75,7 @@ export function createBot(token: string, deps: BotDeps): Bot {
       await ctx.reply("That is not a valid Solana wallet address. Send /watch followed by the base58 address.");
       return;
     }
-    const watched = store.walletsFor(chatId);
+    const watched = await store.walletsFor(chatId);
     if (!watched.includes(wallet) && watched.length >= MAX_WALLETS_PER_CHAT) {
       await ctx.reply(`You already watch ${MAX_WALLETS_PER_CHAT} wallets. Use /unwatch first.`);
       return;
@@ -90,8 +90,8 @@ export function createBot(token: string, deps: BotDeps): Bot {
       await ctx.reply("Could not read this wallet from Phoenix right now. Try again in a minute.");
       return;
     }
-    store.subscribe(chatId, wallet);
-    const lead = store.leadTime(chatId);
+    await store.subscribe(chatId, wallet);
+    const lead = await store.leadTime(chatId);
     await ctx.reply(`${summary}\n\nWatching. Alerts arrive ${formatDuration(lead * 60_000)} before a risky catalyst. Change with /lead.`, HTML);
   }
 
@@ -115,9 +115,9 @@ export function createBot(token: string, deps: BotDeps): Bot {
   bot.command("unwatch", async (ctx) => {
     const chatId = chatIdOf(ctx);
     const wallet = ctx.match.trim();
-    const watched = store.walletsFor(chatId);
+    const watched = await store.walletsFor(chatId);
     if (wallet) {
-      await ctx.reply(store.unsubscribe(chatId, wallet) ? `Stopped watching ${shortWallet(wallet)}.` : "You are not watching that wallet.");
+      await ctx.reply((await store.unsubscribe(chatId, wallet)) ? `Stopped watching ${shortWallet(wallet)}.` : "You are not watching that wallet.");
       return;
     }
     if (watched.length === 0) {
@@ -125,7 +125,7 @@ export function createBot(token: string, deps: BotDeps): Bot {
       return;
     }
     if (watched.length === 1) {
-      store.unsubscribe(chatId, watched[0]);
+      await store.unsubscribe(chatId, watched[0]);
       await ctx.reply(`Stopped watching ${shortWallet(watched[0])}.`);
       return;
     }
@@ -135,7 +135,7 @@ export function createBot(token: string, deps: BotDeps): Bot {
   });
 
   bot.command("status", async (ctx) => {
-    const watched = store.walletsFor(chatIdOf(ctx));
+    const watched = await store.walletsFor(chatIdOf(ctx));
     if (watched.length === 0) {
       await ctx.reply("You are not watching any wallet. Send /watch <wallet>.");
       return;
@@ -157,7 +157,7 @@ export function createBot(token: string, deps: BotDeps): Bot {
     const chatId = chatIdOf(ctx);
     const arg = ctx.match.trim();
     if (!arg) {
-      await ctx.reply(`Alert lead time is ${store.leadTime(chatId)} minutes. Set with /lead <minutes>.`);
+      await ctx.reply(`Alert lead time is ${await store.leadTime(chatId)} minutes. Set with /lead <minutes>.`);
       return;
     }
     const minutes = Number(arg);
@@ -165,12 +165,12 @@ export function createBot(token: string, deps: BotDeps): Bot {
       await ctx.reply(`Lead time must be a whole number of minutes from ${MIN_LEAD_MINUTES} to ${MAX_LEAD_MINUTES}.`);
       return;
     }
-    const lead = store.setLeadTime(chatId, minutes);
+    const lead = await store.setLeadTime(chatId, minutes);
     await ctx.reply(`Alerts will arrive ${formatDuration(lead * 60_000)} before a risky catalyst.`);
   });
 
   bot.callbackQuery(/^mute:(\d+)$/, async (ctx) => {
-    const ok = muteAlert(store, Number(ctx.match[1]), chatIdOf(ctx));
+    const ok = await muteAlert(store, Number(ctx.match[1]), chatIdOf(ctx));
     await ctx.answerCallbackQuery({ text: ok ? "Muted. No more alerts for this event." : "This alert can no longer be muted." });
     if (!ok) return;
     const kept = ctx.callbackQuery.message?.reply_markup?.inline_keyboard
@@ -185,7 +185,7 @@ export function createBot(token: string, deps: BotDeps): Bot {
 
   bot.callbackQuery(/^unwatch:(\w+)$/, async (ctx) => {
     const wallet = ctx.match[1];
-    const ok = store.unsubscribe(chatIdOf(ctx), wallet);
+    const ok = await store.unsubscribe(chatIdOf(ctx), wallet);
     await ctx.answerCallbackQuery({ text: ok ? "Stopped watching." : "Already removed." });
     try {
       await ctx.editMessageText(ok ? `Stopped watching ${shortWallet(wallet)}.` : "Already removed.");

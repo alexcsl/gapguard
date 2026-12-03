@@ -1,6 +1,6 @@
 import type { PhoenixDataClient } from "../phoenix";
 import { levelRank, scanPositions, type PositionScan, type WalletScan } from "../scan";
-import type { Store } from "../store";
+import type { AlertStore } from "../store/types";
 import type { RiskLevel, Subscription } from "../types";
 import { formatAlert, shortWallet, type AlertMessage } from "./format";
 import { NEAR_LIQ_KIND, NEAR_LIQ_MUTE_MS, planAlerts } from "./schedule";
@@ -13,7 +13,7 @@ export interface Sender {
 
 export interface TickDeps {
   data: PhoenixDataClient;
-  store: Store;
+  store: AlertStore;
   appUrl: string;
   log: Log;
   /** null prints messages instead of sending and records nothing. */
@@ -73,7 +73,7 @@ export async function scanWalletResilient(
 
 export async function runTick(deps: TickDeps): Promise<TickResult> {
   const now = deps.now?.() ?? new Date();
-  const subs = [...deps.store.subscriptions(), ...(deps.extraSubscriptions ?? [])];
+  const subs = [...(await deps.store.subscriptions()), ...(deps.extraSubscriptions ?? [])];
   const byWallet = new Map<string, Subscription[]>();
   for (const s of subs) byWallet.set(s.wallet, [...(byWallet.get(s.wallet) ?? []), s]);
 
@@ -99,7 +99,7 @@ export async function runTick(deps: TickDeps): Promise<TickResult> {
           now,
           forceLevel: deps.forceLevel,
         },
-        deps.store,
+        await deps.store.ledger(sub.telegramChatId, wallet),
       );
       for (const p of planned) {
         const render = (id: number) =>
@@ -109,12 +109,12 @@ export async function runTick(deps: TickDeps): Promise<TickResult> {
           result.sent++;
           continue;
         }
-        const id = deps.store.recordAlert(p.key, p.level, now);
+        const id = await deps.store.recordAlert(p.key, p.level, now);
         try {
           await deps.sender.send(sub.telegramChatId, render(id));
           result.sent++;
         } catch (err) {
-          deps.store.deleteAlert(id);
+          await deps.store.deleteAlert(id);
           deps.log(`send to chat ${sub.telegramChatId} failed: ${(err as Error).message}`);
         }
       }
@@ -123,10 +123,10 @@ export async function runTick(deps: TickDeps): Promise<TickResult> {
   return result;
 }
 
-export function muteAlert(store: Store, alertId: number, chatId: string, now = new Date()): boolean {
-  const alert = store.alertById(alertId);
+export async function muteAlert(store: AlertStore, alertId: number, chatId: string, now = new Date()): Promise<boolean> {
+  const alert = await store.alertById(alertId);
   if (!alert || alert.chatId !== chatId) return false;
   const expires = alert.kind === NEAR_LIQ_KIND ? new Date(now.getTime() + NEAR_LIQ_MUTE_MS) : null;
-  store.mute(alert, expires, now);
+  await store.mute(alert, expires, now);
   return true;
 }

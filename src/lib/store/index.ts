@@ -2,26 +2,17 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { RiskLevel, Subscription } from "../types";
+import {
+  DEFAULT_DATABASE_PATH,
+  DEFAULT_LEAD_MINUTES,
+  MAX_WALLETS_PER_CHAT,
+  clampLead,
+  type AlertKey,
+  type AlertStore,
+  type SentAlert,
+} from "./types";
 
-export const DEFAULT_DATABASE_PATH = "./data/gapguard.db";
-export const DEFAULT_LEAD_MINUTES = 120;
-export const MIN_LEAD_MINUTES = 15;
-export const MAX_LEAD_MINUTES = 2880;
-export const MAX_WALLETS_PER_CHAT = 3;
-
-export interface AlertKey {
-  chatId: string;
-  wallet: string;
-  symbol: string;
-  kind: string;
-  startsAt: string;
-}
-
-export interface SentAlert extends AlertKey {
-  id: number;
-  level: RiskLevel;
-  sentAt: string;
-}
+export * from "./types";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS chats (
@@ -80,10 +71,6 @@ const toSent = (r: SentRow): SentAlert => ({
   level: r.level,
   sentAt: r.sent_at,
 });
-
-export function clampLead(minutes: number): number {
-  return Math.min(MAX_LEAD_MINUTES, Math.max(MIN_LEAD_MINUTES, Math.round(minutes)));
-}
 
 export class Store {
   constructor(readonly db: Database.Database) {
@@ -214,4 +201,21 @@ export class Store {
 export function openStore(path = process.env.DATABASE_PATH || DEFAULT_DATABASE_PATH): Store {
   if (path !== ":memory:") mkdirSync(dirname(resolve(path)), { recursive: true });
   return new Store(new Database(path));
+}
+
+/** Async view of the SQLite store, matching the Redis store used on serverless. */
+export function asyncStore(store: Store): AlertStore {
+  return {
+    leadTime: async (chatId) => store.leadTime(chatId),
+    setLeadTime: async (chatId, minutes, now) => store.setLeadTime(chatId, minutes, now),
+    subscribe: async (chatId, wallet, now) => store.subscribe(chatId, wallet, now),
+    unsubscribe: async (chatId, wallet) => store.unsubscribe(chatId, wallet),
+    walletsFor: async (chatId) => store.walletsFor(chatId),
+    subscriptions: async () => store.subscriptions(),
+    recordAlert: async (key, level, now) => store.recordAlert(key, level, now),
+    deleteAlert: async (id) => store.deleteAlert(id),
+    alertById: async (id) => store.alertById(id),
+    mute: async (key, expiresAt, now) => store.mute(key, expiresAt, now),
+    ledger: async () => ({ sentFor: (k) => store.sentFor(k), isMuted: (k, now) => store.isMuted(k, now) }),
+  };
 }

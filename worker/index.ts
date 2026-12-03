@@ -8,7 +8,7 @@ import {
   type Log,
 } from "../src/lib/alerts";
 import { createPhoenixData } from "../src/lib/phoenix";
-import { DEFAULT_LEAD_MINUTES, openStore } from "../src/lib/store";
+import { DEFAULT_LEAD_MINUTES, asyncStore, openStore } from "../src/lib/store";
 import type { RiskLevel, Subscription } from "../src/lib/types";
 
 const TICK_MS = 5 * 60_000;
@@ -46,7 +46,8 @@ async function main() {
   if (extraWallet && !isWalletAddress(extraWallet)) throw new Error(`--wallet ${extraWallet} is not a valid address`);
   if (!dryRun && !token) throw new Error("TELEGRAM_BOT_TOKEN is not set");
 
-  const store = openStore();
+  const db = openStore();
+  const store = asyncStore(db);
   const data = createPhoenixData();
   const overrides = devOverrides();
   if (overrides.forceLevel || overrides.forceLeadMinutes) log(`dev overrides active: ${JSON.stringify(overrides)}`);
@@ -73,7 +74,7 @@ async function main() {
 
   if (once) {
     await tick();
-    store.close();
+    db.close();
     return;
   }
 
@@ -81,7 +82,7 @@ async function main() {
   const stop = async () => {
     clearInterval(timer);
     if (bot?.isRunning()) await bot.stop();
-    store.close();
+    db.close();
     process.exit(0);
   };
   process.once("SIGINT", stop);

@@ -1,6 +1,6 @@
 import { riskEngine } from "../risk";
 import { levelRank, type WalletScan } from "../scan";
-import type { AlertKey } from "../store";
+import type { AlertKey, Ledger } from "../store/types";
 import type { FixPlan, RiskAssessment, RiskLevel } from "../types";
 import { bestFix, type AlertReason } from "./format";
 
@@ -9,10 +9,7 @@ export const NEAR_LIQ_KIND = "near_liq";
 export const NEAR_LIQ_REPEAT_MS = 6 * 3_600_000;
 export const NEAR_LIQ_MUTE_MS = 24 * 3_600_000;
 
-export interface Ledger {
-  sentFor(key: AlertKey): { level: RiskLevel; sentAt: string }[];
-  isMuted(key: AlertKey, now: Date): boolean;
-}
+export type { Ledger };
 
 export interface PlannedAlert {
   key: AlertKey;
