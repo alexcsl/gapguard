@@ -36,6 +36,7 @@ export default function Home() {
           <Panel className="p-4 sm:p-5">
             <WalletEntry />
           </Panel>
+          <div className="flex flex-wrap gap-x-6">
           <Link
             href="/replay"
             className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
@@ -47,13 +48,14 @@ export default function Home() {
           </Link>
           <Link
             href={`/w/${EXAMPLE_WALLET}`}
-            className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline sm:ml-6 ${focusRing}`}
+            className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
           >
             Scan a live Phoenix wallet with 100+ positions
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
               <path d="M3 8h10M9 4l4 4-4 4" />
             </svg>
           </Link>
+          </div>
         </div>
 
         <Panel className="overflow-hidden">
