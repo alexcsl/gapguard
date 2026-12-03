@@ -90,9 +90,10 @@ export function formatAlert(
     lines.push(`${escapeHtml(a.catalyst.label)}`);
     lines.push(formatWhen(a.catalyst.startsAt, opts.now));
   }
-  if (a.reasons.length) {
+  const reasons = a.reasons.filter((r) => !r.startsWith(a.catalyst.label));
+  if (reasons.length) {
     lines.push("");
-    for (const r of a.reasons) lines.push(`- ${escapeHtml(r)}`);
+    for (const r of reasons) lines.push(`- ${escapeHtml(r)}`);
   }
   if (opts.fix) {
     lines.push("");
