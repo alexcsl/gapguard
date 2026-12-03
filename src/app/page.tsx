@@ -4,7 +4,7 @@ import { Panel, focusRing } from "@/components/ui";
 import { WalletEntry } from "@/components/wallet-entry";
 
 const EVIDENCE = [
-  { symbol: "CRDO", date: "Dec 1", move: "-16.0%", note: "about -13% measured from the close", hit: "10x longs" },
+  { symbol: "CRDO", date: "Dec 1", move: "-13.0%", note: null, hit: "10x longs" },
   { symbol: "MRVL", date: "Dec 1", move: "-9.4%", note: null, hit: "10x longs" },
   { symbol: "SNOW", date: "Dec 2", move: "+13.0%", note: null, hit: "10x shorts" },
   { symbol: "CRM", date: "Dec 2", move: "-13.0%", note: "within one hour", hit: "10x longs" },
@@ -27,7 +27,7 @@ export default function Home() {
               Phoenix equity perps trade while the stock market sleeps. Earnings land and the price gaps through your liquidation.
             </h1>
             <p className="max-w-xl text-base text-muted text-pretty">
-              On Dec 1 and 2, CRDO, MRVL, SNOW and CRM moved 9 to 16% on Phoenix within hours of reporting. Gapguard warns you
+              On Dec 1 and 2, CRDO, MRVL, SNOW and CRM moved 9 to 13% on Phoenix within hours of reporting. Gapguard warns you
               before the catalyst, shows how often that asset has moved far enough to liquidate you, and builds the fix.
             </p>
           </div>

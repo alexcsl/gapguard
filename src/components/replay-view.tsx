@@ -39,6 +39,7 @@ export function ReplayView() {
   const pathname = usePathname();
   const params = useSearchParams();
   const selected: ReplayEvent = REPLAY_EVENTS.find((e) => e.id === params.get("e")) ?? REPLAY_EVENTS[0];
+  const startAtEnd = params.get("at") === "end";
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [cursor, setCursor] = useState(0);
@@ -56,13 +57,13 @@ export function ReplayView() {
       })
       .then((data) => {
         setLoad({ status: "ready", data });
-        setCursor(data.entry.index);
+        setCursor(startAtEnd ? data.bars.length - 1 : data.entry.index);
       })
       .catch((e: Error) => {
         if (!controller.signal.aborted) setLoad({ status: "error", message: e.message });
       });
     return () => controller.abort();
-  }, [selected.symbol, selected.date, attempt]);
+  }, [selected.symbol, selected.date, attempt, startAtEnd]);
 
   const data = load.status === "ready" ? load.data : null;
   const end = data ? data.bars.length - 1 : 0;

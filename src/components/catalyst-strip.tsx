@@ -8,6 +8,12 @@ import { buttonClass, Skeleton } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; catalysts: UpcomingCatalyst[] };
 
+function macroTitle(label: string): string {
+  if (label.includes("FOMC")) return "FOMC";
+  if (label.includes("CPI")) return "CPI";
+  return "MACRO";
+}
+
 function kindLabel(c: UpcomingCatalyst): string {
   if (c.kind === "macro") return "Macro";
   return c.time === "amc" ? "Earnings, after close" : c.time === "bmo" ? "Earnings, before open" : "Earnings, time not set";
@@ -71,10 +77,10 @@ export function CatalystStrip() {
                 className="w-48 shrink-0 snap-start rounded-lg border border-border bg-surface p-3"
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-mono text-sm font-semibold">{c.kind === "macro" ? c.label : c.symbol}</span>
+                  <span className="truncate font-mono text-sm font-semibold">{c.kind === "macro" ? macroTitle(c.label) : c.symbol}</span>
                   {now !== null && <span className="shrink-0 text-xs text-muted">{countdown(c.startsAt, c.endsAt, now)}</span>}
                 </div>
-                <p className="mt-1 truncate text-xs text-muted">{c.kind === "macro" ? "Macro release, all assets" : c.name ?? c.label}</p>
+                <p className="mt-1 truncate text-xs text-muted">{c.kind === "macro" ? c.label : c.name ?? c.label}</p>
                 <p className="mt-2 text-xs">{kindLabel(c)}</p>
                 <p className="text-xs text-muted">{utcDateTime(c.startsAt)}</p>
               </li>
