@@ -26,9 +26,10 @@ Done
 Next
 - Deploy: web on Vercel, worker on Railway or Fly (SQLite needs a volume).
 - Find retail wallets with equity positions once the Helius RPC key is available.
-- README: architecture, limits, threat model. Demo video on Dec 7.
+- Dec 6: go/no-go on the prediction-market hedge stretch.
+- Demo video on Dec 7.
 
 At risk
-- No test funds: fixes are shown via simulation only; Flight registration blocked (needs rent).
+- No test funds: fixes are shown via simulation only.
 - Nasdaq endpoints are unofficial; failure falls back to Phoenix history.
-- Assess all catalysts in the horizon, not only the next one (AVGO weekend hides AVGO earnings on Dec 9).
+- Large wallets use about 1.1M compute units per fix with Flight; the limit is 1.4M. Retail wallets are far below.
