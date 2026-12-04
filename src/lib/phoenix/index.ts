@@ -25,6 +25,7 @@ export interface PhoenixDataOptions {
 
 export interface PhoenixDataClient extends PhoenixData {
   loadGapStats(symbol: string, kind: CatalystKind): Promise<DetailedGapStats>;
+  market(symbol: string): Promise<MarketConfig>;
   clearCache(): void;
 }
 
@@ -142,7 +143,7 @@ export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataCli
     return summarize(symbol, kind, samples);
   }
 
-  return { loadPositions, loadCatalysts, loadGapStats, clearCache: () => http.cache.clear() };
+  return { loadPositions, loadCatalysts, loadGapStats, market: (symbol) => http.market(symbol), clearCache: () => http.cache.clear() };
 }
 
 export { earningsWindow, zonedToUtc };

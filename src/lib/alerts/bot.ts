@@ -3,12 +3,15 @@ import type { PhoenixDataClient } from "../phoenix";
 import { MAX_LEAD_MINUTES, MAX_WALLETS_PER_CHAT, MIN_LEAD_MINUTES, type AlertStore } from "../store/types";
 import { escapeHtml, formatDuration, formatSummary, shortWallet, type AlertMessage, type Button } from "./format";
 import { muteAlert, scanWalletResilient, type Log, type Sender } from "./runner";
+import { CHECK_USAGE, parseCheck, runCheck } from "./check";
 import { isWalletAddress } from "./wallet";
 
 export interface BotDeps {
   store: AlertStore;
   data: PhoenixDataClient;
   log: Log;
+  /** Base URL for links to market pages. */
+  appUrl?: string;
 }
 
 const HTML = { parse_mode: "HTML" as const, link_preview_options: { is_disabled: true } };
@@ -16,13 +19,14 @@ const HTML = { parse_mode: "HTML" as const, link_preview_options: { is_disabled:
 export const START_TEXT = [
   "<b>Gapguard</b> warns you before earnings, weekend closes and CPI/FOMC prints that could gap your Phoenix perp through its liquidation price, and links you to a one-tap fix.",
   "",
-  "Send /watch &lt;wallet&gt; to start.",
+  "Send /watch &lt;wallet&gt; to start, or /check AVGO 10x long before you trade.",
 ].join("\n");
 
 export const COMMANDS = [
   { command: "watch", args: "<wallet>", description: `Watch a Phoenix wallet (up to ${MAX_WALLETS_PER_CHAT})` },
   { command: "unwatch", args: "[wallet]", description: "Stop watching a wallet" },
   { command: "status", args: "", description: "Current risk summary" },
+  { command: "check", args: "<symbol> [leverage] [long|short]", description: "Pre-trade check against past gaps" },
   { command: "lead", args: "<minutes>", description: `Alert lead time, ${MIN_LEAD_MINUTES} to ${MAX_LEAD_MINUTES} (default 120)` },
   { command: "help", args: "", description: "List commands" },
 ];
@@ -67,6 +71,7 @@ const chatIdOf = (ctx: Context) => String(ctx.chat?.id ?? "");
 
 export function createBot(token: string, deps: BotDeps): Bot {
   const { store, data, log } = deps;
+  const appUrl = deps.appUrl ?? "https://gapguard-vert.vercel.app";
   const bot = new Bot(token);
 
   async function watch(ctx: Context, wallet: string) {
@@ -151,6 +156,20 @@ export function createBot(token: string, deps: BotDeps): Bot {
       }
     }
     await ctx.reply(parts.join("\n\n"), HTML);
+  });
+
+  bot.command("check", async (ctx) => {
+    const req = parseCheck(ctx.match);
+    if (!req) {
+      await ctx.reply(CHECK_USAGE);
+      return;
+    }
+    try {
+      await ctx.reply(await runCheck(data, req, appUrl), HTML);
+    } catch (err) {
+      log(`check ${req.symbol} failed: ${(err as Error).message}`);
+      await ctx.reply("Phoenix did not respond. Try again in a minute.");
+    }
   });
 
   bot.command("lead", async (ctx) => {

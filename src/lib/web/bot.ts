@@ -29,7 +29,7 @@ export function redisStore(): RedisStore {
 export function hostedBot(): Bot {
   const token = telegramToken();
   if (!token) throw new HttpError(503, "Telegram is not configured.", "bot_unconfigured");
-  s.bot ??= createBot(token, { store: redisStore(), data: phoenixData(), log });
+  s.bot ??= createBot(token, { store: redisStore(), data: phoenixData(), log, appUrl: appUrl() });
   return s.bot;
 }
 

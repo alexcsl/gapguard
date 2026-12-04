@@ -55,7 +55,7 @@ async function main() {
   const extraSubscriptions: Subscription[] = extraWallet
     ? [{ wallet: extraWallet, telegramChatId: "cli", leadTimeMinutes: DEFAULT_LEAD_MINUTES, minLevel: "watch" }]
     : [];
-  const bot = token ? createBot(token, { store, data, log }) : null;
+  const bot = token ? createBot(token, { store, data, log, appUrl }) : null;
   const sender = dryRun || !bot ? null : telegramSender(bot.api);
 
   let running = false;
