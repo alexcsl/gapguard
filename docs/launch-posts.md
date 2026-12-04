@@ -1,0 +1,48 @@
+# Launch posts (drafts)
+
+Numbers checked Dec 4. Recheck the AVGO and exchange figures right before posting; they change with every report and every hour.
+
+## X: main post
+
+AVGO reports Wednesday after the close.
+
+On Phoenix, a 10x AVGO long would have been liquidated by 3 of its last 4 earnings reports. The highest leverage that survived all four: 4.5x.
+
+I built Gapguard to check this for every Phoenix stock perp before you trade:
+https://gapguard-vert.vercel.app/m/AVGO
+
+## X: reply 1 (the problem)
+
+Phoenix equity perps trade 24/7 while the stock market sleeps. Earnings and the Monday reopen land as a gap, and a gap jumps straight past stop-losses and liquidation prices.
+
+This week CRDO, MRVL, SNOW and CRM moved 9 to 13% on Phoenix within hours of reporting.
+
+## X: reply 2 (what it does)
+
+- Gap board: next earnings and the leverage that survived every past gap, for all 52 Phoenix stocks and 4 commodities
+- Paste a wallet: each position checked against the next earnings, weekend close, CPI and FOMC
+- One-tap fix (cut size or add margin), simulated on mainnet, signable as a Blink
+- Telegram alerts before the event: t.me/Gapguard_SOL_Bot
+
+## X: reply 3 (exchange view)
+
+Across Phoenix traders I could find from public fills: $402K of open notional faces FOMC and CPI next week, and 39% of it sits within the range of past moves.
+https://gapguard-vert.vercel.app/exchange
+
+Built for the Solana Perps and Prediction Markets hackathon. Feedback welcome, especially from people trading stock perps.
+
+## Phoenix Discord (#general or #feedback)
+
+Hi all. I built a free tool for Phoenix stock and commodity perps: it warns you before earnings, weekend closes and CPI/FOMC when the usual gap would go through your liquidation price.
+
+- Before a trade: https://gapguard-vert.vercel.app/board (or /check AVGO 10x long in the bot)
+- For open positions: paste your wallet at https://gapguard-vert.vercel.app (read only, nothing to sign)
+- Alerts: https://t.me/Gapguard_SOL_Bot, /watch <wallet>
+
+Example: a 10x AVGO long would have been liquidated by 3 of the last 4 earnings reports. AVGO reports Dec 9.
+
+It's built on Phoenix's public API and the Rise SDK, and fixes route through Flight. I'd love to hear what's wrong or missing.
+
+## Telegram / Solana trader groups (short)
+
+AVGO earnings on Dec 9: on Phoenix, 10x longs would have been liquidated by 3 of the last 4 reports. Check any stock perp before you trade: /check AVGO 10x long in t.me/Gapguard_SOL_Bot, or https://gapguard-vert.vercel.app/board

@@ -156,15 +156,16 @@ Each agent works against mocks of the interfaces until integration on Dec 5 even
 
 ## Demo script (under 3 min)
 
-Revised Dec 3 for no test funds: fixes are shown as mainnet simulations on a real wallet.
+Revised Dec 4. No test funds: fixes are shown as mainnet simulations and a Blink, not a signed trade.
 
-1. 0:00 Problem: CRM on Phoenix, -13% in one hour after earnings on Dec 2. Home page evidence table.
-2. 0:20 Replay CRM: press Play. Original 10x long liquidated at 21:00 UTC; cut 50% survives.
-3. 0:50 Scan the live example wallet. Danger rows on top, e.g. a 19x oil or copper position 2.7% from liquidation with "5 of 35 past weekends would reach it".
-4. 1:25 Open the fix panel, Simulate "Cut size 50%": simulation passes on mainnet, liquidation distance and hit count before and after.
-5. 1:55 Telegram: /watch the wallet, show an alert with the Review fix button opening the same panel on a phone.
-6. 2:20 Why Solana and Phoenix: 24/7 equity perps exist on-chain; Phoenix publishes earnings, calendars and liquidation prices; fixes are user-signed and can route through Flight, which is the business model.
-7. 2:45 Close: next steps (prediction-market hedges, Solflare entry point).
+1. 0:00 Problem. Home page evidence: CRDO, MRVL, SNOW, CRM moved 9 to 13% on Phoenix within hours of earnings. At 10x a 5% move liquidates.
+2. 0:20 Before the trade. Gap board, then /m/AVGO: slide to 10x long, "3 of 4 past earnings would have liquidated it", safe 4.5x. AVGO reports Dec 9.
+3. 0:45 Replay CRM Dec 2: the 10x long is liquidated, the cut survives.
+4. 1:05 Open positions. Paste a live trader wallet; danger rows on top with catalyst, odds and Kalshi odds for FOMC/CPI.
+5. 1:35 Fix. Simulate "Cut size" on mainnet (Helius), then open the same fix as a Blink to sign from Solflare.
+6. 1:55 Telegram. /check AVGO 10x long, /watch a wallet, an alert with "Review fix" and "Sign cut in wallet".
+7. 2:20 Exchange view: $402K of trader notional faces FOMC and CPI, 39% at danger or watch. Useful to Phoenix itself.
+8. 2:40 Why Solana and Phoenix, business model (Flight builder fee on every fix, 2 bps verified), next: hedge with Kalshi via DFlow.
 
 ## Submission checklist
 
