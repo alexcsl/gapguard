@@ -1,7 +1,7 @@
 import { sign, generateKeyPairSync } from "node:crypto";
-import { PublicKey, VersionedTransaction } from "@solana/web3.js";
+import { ComputeBudgetProgram, PublicKey, SystemProgram, VersionedTransaction } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
-import { cancelNonceTx, nonceAddress, nonceSeed, verifySigned } from "./nonce";
+import { cancelNonceTx, durableTx, nonceAddress, nonceSeed, verifySigned } from "./nonce";
 
 const BLOCKHASH = "11111111111111111111111111111111";
 
@@ -36,5 +36,19 @@ describe("durable nonce helpers", () => {
     const different = await cancelNonceTx(owner.wallet, "NVDA", 0, BLOCKHASH);
     expect(verifySigned(unsigned, signWith(different, owner.privateKey), owner.wallet)).toBe(false);
     expect(verifySigned(unsigned, "not a transaction", owner.wallet)).toBe(false);
+  });
+
+  it("places nonceAdvance first and attaches compute unit limit and priority fee", async () => {
+    const owner = keypair();
+    const address = await nonceAddress(owner.wallet, "AVGO", 0);
+    const encoded = durableTx(owner.wallet, { address, value: BLOCKHASH }, [], 1_400_000);
+    const tx = VersionedTransaction.deserialize(Buffer.from(encoded, "base64"));
+    const keys = tx.message.staticAccountKeys;
+    const programs = tx.message.compiledInstructions.map((ix) => keys[ix.programIdIndex].toBase58());
+    expect(programs).toEqual([
+      SystemProgram.programId.toBase58(),
+      ComputeBudgetProgram.programId.toBase58(),
+      ComputeBudgetProgram.programId.toBase58(),
+    ]);
   });
 });

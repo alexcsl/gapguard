@@ -1,11 +1,11 @@
 "use client";
 
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { VersionedTransaction } from "@solana/web3.js";
 import { useCallback, useEffect, useState } from "react";
 import type { WebPositionScan } from "@/lib/web/api-types";
 import { AUTOPILOT_LEAD_MINUTES, type AutopilotOrder, type PrepareResponse } from "@/lib/web/autopilot-types";
 import { shortAddress, utcDateTime } from "@/lib/web/format";
+import { decodeTx, encodeTx, signAndRelay, waitForConfirmation } from "@/lib/web/tx-relay";
 import { buttonClass } from "./ui";
 
 type Phase =
@@ -21,9 +21,6 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   if (!res.ok) throw new Error(json.error ?? `Request failed (HTTP ${res.status}).`);
   return json as T;
 }
-
-const decode = (b64: string) => VersionedTransaction.deserialize(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
-const encode = (tx: VersionedTransaction) => btoa(String.fromCharCode(...tx.serialize()));
 
 function suggestedCut(scan: WebPositionScan): number {
   const reduce = scan.fixes.find((f) => f.kind === "reduce");
@@ -67,9 +64,9 @@ export function AutopilotCard({ scan, wallet }: { scan: WebPositionScan; wallet:
       let prep = await post<PrepareResponse>("/api/autopilot", { ...ident, cutPct: cut });
       if (prep.step === "create") {
         setPhase({ status: "working", message: `One-time setup: approve a ${prep.rentSol.toFixed(4)} SOL deposit for this position's Autopilot account.` });
-        const sig = await sendTransaction(decode(prep.tx), connection);
+        const sig = await signAndRelay(prep.tx, { signTransaction, sendTransaction }, connection);
         setPhase({ status: "working", message: "Waiting for the setup to confirm..." });
-        await connection.confirmTransaction(sig, "confirmed");
+        await waitForConfirmation(sig);
         for (let i = 0; i < 5 && prep.step === "create"; i++) {
           await new Promise((r) => setTimeout(r, 1500));
           prep = await post<PrepareResponse>("/api/autopilot", { ...ident, cutPct: cut });
@@ -77,8 +74,8 @@ export function AutopilotCard({ scan, wallet }: { scan: WebPositionScan; wallet:
         if (prep.step === "create") throw new Error("The setup has not confirmed yet. Try again in a moment.");
       }
       setPhase({ status: "working", message: "Sign the cut in your wallet. It is stored, not sent." });
-      const signed = await signTransaction!(decode(prep.tx));
-      const { order: armed } = await post<{ order: AutopilotOrder }>("/api/autopilot/arm", { armId: prep.armId, signedTx: encode(signed) });
+      const signed = await signTransaction!(decodeTx(prep.tx));
+      const { order: armed } = await post<{ order: AutopilotOrder }>("/api/autopilot/arm", { armId: prep.armId, signedTx: encodeTx(signed) });
       setOrder(armed);
       setPhase({ status: "idle" });
     } catch (e) {
@@ -90,8 +87,8 @@ export function AutopilotCard({ scan, wallet }: { scan: WebPositionScan; wallet:
     try {
       setPhase({ status: "working", message: "Approve the cancel in your wallet. It makes the signed cut invalid on-chain." });
       const { tx } = await post<{ tx: string }>("/api/autopilot/cancel", { ...ident, step: "build" });
-      const sig = await sendTransaction(decode(tx), connection);
-      await connection.confirmTransaction(sig, "confirmed");
+      const sig = await signAndRelay(tx, { signTransaction, sendTransaction }, connection);
+      await waitForConfirmation(sig);
       const { order: cancelled } = await post<{ order: AutopilotOrder | null }>("/api/autopilot/cancel", { ...ident, step: "confirm" });
       setOrder(cancelled);
       setPhase({ status: "idle" });

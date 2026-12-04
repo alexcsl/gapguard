@@ -56,3 +56,30 @@ export async function simulateTransaction(rpcUrl: string, base64: string, fetchI
     return { ok: false, logs: [], error: e instanceof Error ? e.message : String(e), unitsConsumed: null };
   }
 }
+
+export interface SignatureStatus {
+  confirmed: boolean;
+  err: string | null;
+  confirmationStatus: string | null;
+}
+
+export async function getSignatureStatus(
+  rpcUrl: string,
+  signature: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<SignatureStatus> {
+  const result = await rpcCall<{ value: ({ err: unknown; confirmationStatus: string | null } | null)[] }>(
+    rpcUrl,
+    "getSignatureStatuses",
+    [[signature], { searchTransactionHistory: true }],
+    fetchImpl,
+  );
+  const status = result.value[0];
+  if (!status) return { confirmed: false, err: null, confirmationStatus: null };
+  const confirmed = status.confirmationStatus === "confirmed" || status.confirmationStatus === "finalized";
+  return {
+    confirmed,
+    err: status.err === null ? null : JSON.stringify(status.err),
+    confirmationStatus: status.confirmationStatus,
+  };
+}

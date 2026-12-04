@@ -70,17 +70,27 @@ export async function cancelNonceTx(wallet: string, symbol: string, sub: number,
   return toBase64(new VersionedTransaction(message));
 }
 
-/** A transaction that stays valid until the nonce moves: advance first, then the order. */
-export function durableTx(wallet: string, nonce: { address: PublicKey; value: string }, ixs: TransactionInstruction[], computeUnitLimit: number): string {
+export const DEFAULT_PRIORITY_FEE_MICRO_LAMPORTS = 25_000;
+
+/** A transaction that stays valid until the nonce moves: advance first, compute budget, then the order. */
+export function durableTx(
+  wallet: string,
+  nonce: { address: PublicKey; value: string },
+  ixs: TransactionInstruction[],
+  computeUnitLimit: number,
+  priorityFeeMicroLamports = DEFAULT_PRIORITY_FEE_MICRO_LAMPORTS,
+): string {
   const owner = new PublicKey(wallet);
+  const instructions: TransactionInstruction[] = [
+    SystemProgram.nonceAdvance({ noncePubkey: nonce.address, authorizedPubkey: owner }),
+    ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnitLimit }),
+    ...(priorityFeeMicroLamports > 0 ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: priorityFeeMicroLamports })] : []),
+    ...ixs,
+  ];
   const message = new TransactionMessage({
     payerKey: owner,
     recentBlockhash: nonce.value,
-    instructions: [
-      SystemProgram.nonceAdvance({ noncePubkey: nonce.address, authorizedPubkey: owner }),
-      ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnitLimit }),
-      ...ixs,
-    ],
+    instructions,
   }).compileToV0Message();
   return toBase64(new VersionedTransaction(message));
 }
