@@ -4,6 +4,7 @@ import { ACTION_HEADERS, CUT_CHOICES, actionError, actionJson, fixActionPath } f
 import { explainSimulation } from "@/lib/web/explain";
 import { signedPct } from "@/lib/web/format";
 import { loadWalletPositions, parseWallet, scanOne, toHttpError, txBuilder } from "@/lib/web/server";
+import { countUsage } from "@/lib/web/usage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -107,6 +108,7 @@ export async function POST(req: Request) {
       const ex = explainSimulation(built.simulation);
       return actionError(`${ex.headline}. ${ex.detail}`, 422);
     }
+    countUsage("blink_builds");
     return actionJson({
       type: "transaction",
       transaction: built.base64,

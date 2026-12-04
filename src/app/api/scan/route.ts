@@ -1,5 +1,6 @@
 import type { ScanEvent } from "@/lib/web/api-types";
 import { errorJson, parseWallet, scanWalletConcurrent, toHttpError } from "@/lib/web/server";
+import { countUsage } from "@/lib/web/usage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
   let wallet: string;
   try {
     wallet = parseWallet(url.searchParams.get("wallet"));
+    countUsage("scans");
   } catch (e) {
     return errorJson(e);
   }

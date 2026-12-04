@@ -2,6 +2,7 @@ import type { FixPlan } from "@/lib/types";
 import type { FixRequest, FixResponse } from "@/lib/web/api-types";
 import { explainSimulation } from "@/lib/web/explain";
 import { HttpError, SOLANA_RPC_URL, errorJson, loadWalletPositions, parseWallet, scanOne, txBuilder } from "@/lib/web/server";
+import { countUsage } from "@/lib/web/usage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
     }
     const rpc = new URL(SOLANA_RPC_URL).host;
     const explanation = explainSimulation(built.simulation);
+    countUsage("fix_simulations");
     return Response.json({ ...built, plan, position, rpc, explanation } satisfies FixResponse);
   } catch (e) {
     return errorJson(e);
