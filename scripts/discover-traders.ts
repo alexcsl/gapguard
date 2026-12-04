@@ -26,22 +26,26 @@ interface Market {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+class HttpError extends Error {}
+
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     let res: Response;
+    let body: T;
     try {
       res = await fetch(url, init);
+      if ((res.status === 429 || res.status >= 500) && attempt < 5) {
+        await sleep(500 * 2 ** attempt);
+        continue;
+      }
+      if (!res.ok) throw new HttpError(`${init?.method ?? "GET"} ${url.split("?")[0]} -> ${res.status}`);
+      body = (await res.json()) as T;
     } catch (e) {
-      if (attempt >= 5) throw e;
+      if (e instanceof HttpError || attempt >= 5) throw e;
       await sleep(1000 * 2 ** attempt);
       continue;
     }
-    if ((res.status === 429 || res.status >= 500) && attempt < 5) {
-      await sleep(500 * 2 ** attempt);
-      continue;
-    }
-    if (!res.ok) throw new Error(`${init?.method ?? "GET"} ${url.split("?")[0]} -> ${res.status}`);
-    return (await res.json()) as T;
+    return body;
   }
 }
 
