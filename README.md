@@ -108,7 +108,7 @@ Useful scripts:
 
 ## Built during the hackathon
 
-Everything in this repository was written between Dec 3 and Dec 8, 2026. It uses the Phoenix Rise SDK (`@ellipsis-labs/rise`), Next.js, Solana wallet adapter, grammY and better-sqlite3.
+Everything in this repository was written between Dec 3 and Dec 8, 2026. Mainnet RPC for fix simulation is provided by Helius (Developer plan). It uses the Phoenix Rise SDK (`@ellipsis-labs/rise`), Next.js, Solana wallet adapter, grammY and better-sqlite3.
 
 ## Next
 

@@ -8,7 +8,8 @@ Production runs entirely on Vercel: https://gapguard-vert.vercel.app. The Telegr
 - Upstash for Redis (`gapguard-kv`) is installed from the Vercel Marketplace and injects `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 - Environment variables (production):
   - `PHOENIX_API_URL`: `https://perp-api.phoenix.trade`
-  - `SOLANA_RPC_URL`, `NEXT_PUBLIC_SOLANA_RPC_URL`: mainnet RPC (swap in Helius when available)
+  - `SOLANA_RPC_URL`: Helius mainnet URL, sensitive, server only (fix simulation)
+  - `NEXT_PUBLIC_SOLANA_RPC_URL`: public mainnet RPC; it ships to browsers, so it must not carry the Helius key
   - `FLIGHT_BUILDER_AUTHORITY`: builder wallet public address
   - `PUBLIC_APP_URL`: `https://gapguard-vert.vercel.app`
   - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`: sensitive

@@ -32,9 +32,10 @@ Done
 - Repo public at github.com/alexcsl/gapguard; Vercel deploys on push.
 - Bot hosted: Telegram webhook on Vercel, Upstash Redis store, GitHub Actions alert tick every 10 minutes. First hosted tick: 2 wallets, 1 alert, 39s. Local subscriptions migrated.
 - 112 tests passing.
+- Helius Developer plan is the server RPC for fix simulation (Vercel and local). The browser keeps the public RPC so the key is never exposed.
 
 Next
-- Find retail wallets with equity positions once the Helius RPC key is available.
+- Find retail wallets with equity positions using Helius.
 - Dec 6: go/no-go on the prediction-market hedge stretch.
 - Demo video on Dec 7.
 
