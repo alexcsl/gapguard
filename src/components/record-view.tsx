@@ -4,16 +4,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PublicCall, PublicRecord } from "@/lib/record";
 import type { RiskLevel } from "@/lib/types";
-import { pct, signedPct, usd, utcDateTime } from "@/lib/web/format";
+import { pct, shortDate, signedPct, usd, utcDateTime } from "@/lib/web/format";
 import { LevelBadge, Panel, Skeleton, buttonClass } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; events: PublicRecord[] };
 
-const STATUS_LABEL: Record<PublicRecord["status"], string> = {
-  upcoming: "Calls recorded, event not started",
-  live: "Event under way, checking after it ends",
-  resolved: "Checked against Phoenix marks",
-};
+function statusText(e: PublicRecord): string {
+  if (e.status === "resolved") return "Checked against Phoenix marks";
+  const due = `results ${utcDateTime(e.resultsAt)}`;
+  return e.status === "upcoming" ? `Calls locked in before the event, ${due}` : `Event under way, ${due}`;
+}
 
 function exitText(c: PublicCall, status: PublicRecord["status"]): string {
   if (!c.exit) return status === "upcoming" ? "Still open" : "Held into it";
@@ -21,8 +21,8 @@ function exitText(c: PublicCall, status: PublicRecord["status"]): string {
   return `Cut to ${Math.round(c.exit.kept * 100)}% before`;
 }
 
-function outcomeText(c: PublicCall): { text: string; cls: string } {
-  if (!c.outcome) return { text: "Pending", cls: "text-muted" };
+function outcomeText(c: PublicCall, e: PublicRecord): { text: string; cls: string } {
+  if (!c.outcome) return { text: `Checked ${shortDate(e.resultsAt)}`, cls: "text-muted" };
   const move = signedPct(c.outcome.adverseMove);
   if (!c.outcome.reached) return { text: `Held (worst ${move})`, cls: "text-safe" };
   return { text: c.exit?.kind === "closed" ? `Would have hit liquidation (${move})` : `Hit liquidation (${move})`, cls: "text-danger" };
@@ -64,7 +64,7 @@ function EventCard({ e }: { e: PublicRecord }) {
           <h2 className="font-semibold">{e.label}</h2>
           <span className="text-xs text-muted">{utcDateTime(e.startsAt)}</span>
         </div>
-        <p className="text-xs text-muted">{STATUS_LABEL[e.status]}</p>
+        <p className="text-xs text-muted">{statusText(e)}</p>
         <Headline e={e} />
       </div>
       {flagged.length > 0 && (
@@ -80,7 +80,7 @@ function EventCard({ e }: { e: PublicRecord }) {
           </thead>
           <tbody>
             {flagged.map((c, i) => {
-              const o = outcomeText(c);
+              const o = outcomeText(c, e);
               return (
                 <tr key={i} className="border-t border-border align-top">
                   <td className="px-4 py-2.5">

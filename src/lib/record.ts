@@ -195,6 +195,8 @@ export interface PublicRecord {
   kind: Catalyst["kind"];
   startsAt: string;
   status: "upcoming" | "live" | "resolved";
+  /** When the last call becomes checkable against Phoenix marks. */
+  resultsAt: string;
   tally: Record<RiskLevel, LevelTally>;
   calls: PublicCall[];
 }
@@ -232,5 +234,7 @@ export function toPublic(r: CatalystRecord, now: Date): PublicRecord {
       }),
     )
     .sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] || (a.distance ?? Infinity) - (b.distance ?? Infinity));
-  return { key: r.key, label: r.label, kind: r.kind, startsAt: r.startsAt, status, tally, calls };
+  const lastEnd = Math.max(Date.parse(r.startsAt), ...r.calls.map((c) => Date.parse(c.catalystEndsAt)));
+  const resultsAt = new Date(lastEnd + RESOLVE_AFTER_MS).toISOString();
+  return { key: r.key, label: r.label, kind: r.kind, startsAt: r.startsAt, status, resultsAt, tally, calls };
 }
