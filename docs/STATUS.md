@@ -34,12 +34,27 @@ Done
 - 112 tests passing.
 - Helius Developer plan is the server RPC for fix simulation (Vercel and local). The browser keeps the public RPC so the key is never exposed.
 
+## 2026-12-04
+
+Done
+- Exchange-wide exposure view (`/exchange`) scanning active Phoenix traders discovered from public fills via Helius, separating market makers from directional traders.
+- Pre-trade Telegram command (`/check AVGO 10x long`) and usage telemetry counters.
+- Live track record (`/record`): locks in pre-event calls 48h before catalysts across known traders and resolves against Phoenix 1h marks afterwards. Fixed partial-cut preservation so flagged positions cut before an event stay credited as pre-event exits.
+- Non-custodial Autopilot: deterministic per-position durable-nonce account, byte-identical signature verification, 60-minute pre-event re-check, priority fees, and on-chain nonce-advance cancellation/invalidation.
+- Home page and navigation streamlined around Check, Protect, and Proof (`Markets`, `Record`), plus fast retail trader demo wallet alongside the 112-position market maker.
+- Prediction-market upgrades: fixed Kalshi CPI ladder consensus calculation, added Kalshi odds to the wallet position timeline, measured historical 2026 FOMC/CPI moves from Phoenix 1h candles (replacing noisy static fallbacks), and added a Kalshi macro surprise hedge calculator in the Fix panel.
+- Wallet signing & integration upgrades: server-relayed `/api/tx/send` and `/api/tx/confirm` via Helius (avoiding public browser RPC 403/429 failures), Solflare mobile deep links in alerts and Fix panel, and public `GET /api/v1/risk` pre-trade API for wallet integrations.
+- Clarified two-sided gap magnitude copy so danger/watch rows never contradict a 0-hit directional count.
+
 Next
-- Find retail wallets with equity positions using Helius.
-- Dec 6: go/no-go on the prediction-market hedge stretch.
-- Demo video on Dec 7.
+- Set up a reliable external 5-minute cron pinger (cron-job.org or Upstash QStash) for `/api/cron/alerts`, `/api/cron/autopilot`, `/api/cron/record`, and `/api/cron/exchange` so GitHub Actions schedule delays cannot stall Autopilot or weekend record updates.
+- Execute one real self-funded wallet Autopilot cycle on mainnet and add the Solscan tx link to `README.md` and the demo script.
+- Refresh screenshots in `docs/img/` (Home, Dashboard with Autopilot and hedge calculator, resolved `/record`).
+- Post launch drafts from `docs/launch-posts.md` in Phoenix Discord and X before the weekend close.
+- Record the final demo video after Monday Dec 7 `/record` results resolve; submit before Dec 8 20:00 WIB.
 
 At risk
-- No test funds: fixes are shown via simulation only.
+- Autopilot still needs one real wallet execution on mainnet (0.002 SOL + small position) so the demo shows a real Solscan tx rather than simulation only.
+- GitHub Actions `schedule` crons experienced >90 minute delays on Dec 4; external cron is required for reliable Autopilot timing.
 - Nasdaq endpoints are unofficial; failure falls back to Phoenix history.
-- Large wallets use about 1.1M compute units per fix with Flight; the limit is 1.4M. Retail wallets are far below.
+- Large market-maker wallets use about 1.1M compute units per fix with Flight (limit 1.4M); retail wallets are far below.

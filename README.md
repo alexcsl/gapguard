@@ -4,7 +4,13 @@ A stop-loss can't catch a gap. Gapguard checks Phoenix perp positions against th
 
 Built for the Solana Perps and Prediction Markets hackathon, Dec 2026.
 
-Live: https://gapguard-vert.vercel.app (markets: [/board](https://gapguard-vert.vercel.app/board), track record: [/record](https://gapguard-vert.vercel.app/record), example market: [/m/AVGO](https://gapguard-vert.vercel.app/m/AVGO)). Telegram: [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot).
+Live: https://gapguard-vert.vercel.app (markets: [/board](https://gapguard-vert.vercel.app/board), track record: [/record](https://gapguard-vert.vercel.app/record), exchange view: [/exchange](https://gapguard-vert.vercel.app/exchange), example market: [/m/AVGO](https://gapguard-vert.vercel.app/m/AVGO)). Telegram: [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot).
+
+## Mainnet proof
+
+- **Live track record ([/record](https://gapguard-vert.vercel.app/record)):** Calls are locked in 48 hours before each catalyst across known Phoenix traders and resolved automatically against Phoenix 1h mark candles afterwards. Pre-weekend calls are live now ahead of the Dec 5-6 close; first resolved hit rates publish Monday Dec 7 before judging.
+- **Phoenix Flight builder registered on mainnet:** Authority `7rLu...54Wf` at 2 bps. Reduce-only fixes wrapped through Flight simulate cleanly on mainnet and collect the builder fee.
+- **Durable-nonce Autopilot verified on mainnet:** A real trader's reduce-only cut simulates inside a durable-nonce transaction on mainnet (`scripts/autopilot-probe.ts`), with server-relayed broadcast and priority fees. *(Link to live executed Solscan tx to be added after the first self-funded wallet run before Dec 7.)*
 
 ![Replay of CRM earnings on Dec 2](docs/img/replay.png)
 
@@ -27,56 +33,69 @@ At 10x with Phoenix's default maintenance margin, a position is liquidated after
 
 ### Check
 
-- **Your positions.** Paste a wallet and every open position is checked against each catalyst in the next 14 days: earnings dates and session times published by Phoenix, the weekend window when Phoenix prices the market internally, and US CPI and FOMC releases. Distance to liquidation is compared with that asset's own history on the same kind of event, stated plainly: "5 of 35 past weekends would reach it". With too little history, Gapguard says so and uses a stated guide move instead of guessing.
-- **Before the trade.** [Markets](https://gapguard-vert.vercel.app/board) lists every Phoenix equity and commodity perp with its next earnings, worst past move, and the highest leverage at which no past event would have liquidated a fresh position. Each market page replays past events against a side and leverage you pick, and `/check AVGO 10x long` gives the same answer in Telegram.
+- **Your positions.** Paste a wallet and every open position is checked against each catalyst in the next 14 days: earnings dates and session times published by Phoenix, the weekend window when Phoenix prices the market internally, and US CPI and FOMC releases. Distance to liquidation is compared with that asset's own history on the same kind of event (including past 2026 FOMC and CPI prints from Phoenix 1h candles), stated plainly: "5 of 35 past weekends would reach it". Gap magnitude is treated as two-sided so a large past move in either direction still flags risk. With too little history, Gapguard says so and uses a stated guide move instead of guessing.
+- **Before the trade.** [Markets](https://gapguard-vert.vercel.app/board) lists every Phoenix equity and commodity perp with its next earnings, worst past move, and the highest leverage at which no past event would have liquidated a fresh position. Each market page replays past events against a side and leverage you pick, `/check AVGO 10x long` gives the same answer in Telegram, and `GET /api/v1/risk?symbol=AVGO&leverage=10&side=long` exposes the same check as a one-call JSON API for wallet order tickets such as Solflare Perps.
 
 ### Protect
 
-- **Fix now.** Cut size (reduce-only market order) or add collateral, built for the real position and simulated on mainnet before the trader signs. Every cut is also a Solana Action, so it opens as a Blink in Solflare, Phantom or any wallet.
-- **Autopilot.** The trader signs a reduce-only cut once. It is a durable-nonce transaction, so it stays valid until used or cancelled. About an hour before the event, Gapguard re-checks the position and sends the cut only if it is still at risk; otherwise it discards it. Cancelling advances the nonce on-chain, which invalidates the signature. Gapguard never holds keys.
-- **Alerts.** [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot) warns ahead of each event at a lead time the trader chooses, with a "Sign cut in wallet" button.
+- **Fix now.** Cut size (reduce-only market order) or add collateral, built for the real position and simulated on mainnet before the trader signs. Every cut is served as a Solana Action (Blink) and paired with a Solflare mobile deep link, and browser signing relays through Gapguard's Helius RPC proxy rather than public RPC.
+- **Autopilot.** The trader signs a reduce-only cut once. It is a durable-nonce transaction with a priority fee, so it stays valid until used or cancelled. About an hour before the event, Gapguard re-checks the position and sends the cut only if it is still at risk; otherwise it discards it. Cancelling advances the nonce on-chain, which invalidates the signature. Gapguard never holds keys.
+- **Macro hedge calculator.** For FOMC and CPI catalysts, Gapguard displays live Kalshi implied odds directly in the position timeline and estimates how many Kalshi surprise contracts offset the position's potential liquidation loss, linking directly to the matching Kalshi market.
+- **Alerts.** [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot) warns ahead of each event at a lead time the trader chooses, with "Review fix", "Open in Solflare", and "Sign cut in wallet" Blink buttons.
 
 ### Proof
 
-- **Track record.** 48 hours before each event, Gapguard records its verdict on every known Phoenix trader position that faces it, including the ones it calls safe. After the event it compares the worst Phoenix mark with the liquidation price recorded beforehand and publishes the result at [/record](https://gapguard-vert.vercel.app/record). Calls are never edited afterwards, and wallets are never shown.
+- **Track record.** 48 hours before each event, Gapguard records its verdict on every known Phoenix trader position that faces it, including the ones it calls safe. Flagged positions that are later cut or closed before the event retain their pre-cut risk call so pre-event exits are counted honestly. After the event it compares the worst Phoenix mark with the liquidation price recorded beforehand and publishes the result at [/record](https://gapguard-vert.vercel.app/record). Wallets are never shown.
 - **Exchange view.** [/exchange](https://gapguard-vert.vercel.app/exchange) finds Phoenix traders from public fills (signers of taker transactions, read through Helius) and totals their open notional by upcoming catalyst and risk level, with market makers reported separately.
-
-FOMC and CPI catalysts also show Kalshi's implied odds as context.
 
 ![Dashboard](docs/img/dashboard.png)
 
 ## Why Solana and Phoenix
 
-24/7 equity perps exist on-chain and not in traditional brokerages, so the gap problem is specific to on-chain venues. Phoenix publishes earnings dates, trading calendars and liquidation prices through a public API, which lets Gapguard give per-position odds instead of generic warnings. Fixes are ordinary Phoenix instructions the trader signs in their own wallet (Solflare, Phantom or any Wallet Standard wallet). Order fixes can route through Phoenix Flight, which pays a builder fee on each routed order and is the business model.
+Gapguard is built around three Solana-native primitives that make pre-gap protection work without custody or a custom smart contract:
+
+1. **Solana Durable Nonces:** Autopilot stores a single user-signed reduce-only order pinned to a deterministic per-position nonce account. There is no vault, no session key, and no approval contract; the trader can revoke it in one on-chain nonce-advance transaction.
+2. **Solana Actions (Blinks) and Solflare Perps:** Telegram gap warnings open directly into a signable reduce-only Blink or Solflare mobile deep link, and `GET /api/v1/risk` gives wallets like Solflare a drop-in pre-trade check for Phoenix perps.
+3. **Phoenix Rise and Flight:** Phoenix lists 52 equity and 4 commodity perps with public earnings dates, calendars, and liquidation prices. Order fixes route through Phoenix Flight (2 bps builder fee verified on mainnet), aligning Gapguard's business model directly with rescue volume.
 
 ## Architecture
 
 ```
-Browser (Next.js, wallet adapter)
-  /w/[wallet]   dashboard, streaming scan, fix panel
-  /replay       past earnings gaps vs. the original position and each fix
+Browser (Next.js 15, Wallet Standard / Solflare / Phantom)
+  /              hero, live evidence, fast trader demo, catalyst strip
+  /w/[wallet]    streaming wallet scan, timeline + Kalshi odds, fixes + hedge calc, Autopilot
+  /board         Markets pre-trade safe-leverage table
+  /m/[symbol]    per-market historical move chart and leverage slider
+  /replay        past earnings gaps vs. original position and each fix
+  /record        public pre-event call record and post-event outcomes
+  /exchange      book-wide Phoenix trader exposure by catalyst
       |
-Next.js route handlers (Node runtime)
-  /api/scan       scanWallet: positions x catalysts x gap stats -> assessments
-  /api/fix        rebuild position server side, build and simulate the fix
-  /api/replay     price path and liquidation lines for a past event
-  /api/catalysts  upcoming earnings and macro releases
+Next.js route handlers (Vercel Node runtime, Upstash Redis)
+  /api/scan            streaming scanWallet: positions x catalysts x gap stats
+  /api/fix             rebuild position server-side, build and simulate fix
+  /api/tx/send,confirm Helius-backed RPC relay for wallet-signed transactions
+  /api/autopilot/*     prepare durable-nonce tx, verify signature, cancel via nonce advance
+  /api/actions/fix     Solana Actions (Blinks) GET/POST reduce-only cut
+  /api/v1/risk         public pre-trade JSON risk check for wallet integrations
+  /api/board, /api/market/[symbol], /api/replay, /api/catalysts, /api/macro-odds
+  /api/record, /api/exchange
+  /api/telegram        Telegram webhook handler (grammY)
+  /api/cron/*          alerts, autopilot, record resolution, exchange scan
       |
 src/lib
-  phoenix/  Phoenix REST (trader state, markets, calendars, candles), Nasdaq earnings history, macro calendar
-  risk/     liquidation math calibrated to Phoenix, hit rate, levels, fix plans
-  tx/       Rise SDK instructions, unsigned v0 transaction, mainnet simulation, optional Flight
-  scan.ts   wallet scan across every catalyst in the horizon
-
-worker/ (Node)
-  Telegram bot (grammY) + 5 minute scan loop, SQLite store for subscriptions, sent alerts and mutes
+  phoenix/  Phoenix REST (trader state, markets, calendars, 1h candles), Nasdaq earnings, 2026 FOMC/CPI calendar
+  risk/     liquidation math calibrated to Phoenix, two-sided gap classification, fix plans, macro hedge sizing
+  tx/       Rise SDK instructions, unsigned v0 + durable-nonce txs with priority fees, Flight wrapper, simulation
+  kalshi.ts Kalshi FOMC/CPI implied odds and consensus/contested detection
+  record.ts pre-event verdict capture (preserving initial flagged calls across cuts) and mark resolution
+  store/    async store interface with Upstash Redis (prod) and SQLite (local worker)
 ```
 
 ### Risk model
 
 - Liquidation price comes from Phoenix when it reports one. Gapguard solves `C + q(P - E) = m|q|P` for the collateral `C` that reproduces Phoenix's number, then reuses it to project the liquidation price after a fix.
-- Gap stats measure the signed mark move from the last price before each past window to the extreme inside it. Weekends use Phoenix hourly candles. Earnings use Phoenix candles where they exist and Nasdaq daily close-to-open gaps for older reports. Every sample keeps its source.
-- Levels: danger when 25% or more of past moves reach liquidation, or distance is inside the 90th percentile move; watch when inside the largest past move. Below 3 samples, Gapguard falls back to a stated guide (10% for earnings, the 1/max-leverage weekend price cap, 6% crypto or 3% equity moves for macro).
+- Gap stats measure the signed mark move from the last price before each past window to the extreme inside it. Weekends and macro releases (past 2026 FOMC and CPI prints) use Phoenix hourly candles. Earnings use Phoenix candles where they exist and Nasdaq daily close-to-open gaps for older reports. Every sample keeps its source.
+- Levels: danger when 25% or more of past moves reach liquidation on the adverse side, or distance is inside the 90th percentile unsigned move; watch when inside the largest unsigned past move. Gap magnitude is treated as two-sided so past moves in either direction count toward volatility bounds. Below 3 samples, Gapguard falls back to a stated guide (10% for earnings, the 1/max-leverage weekend price cap, 6% crypto or 3% equity moves for macro).
 
 ## Run it
 
@@ -85,10 +104,10 @@ npm install
 cp .env.example .env.local      # set SOLANA_RPC_URL and TELEGRAM_BOT_TOKEN
 npm run dev                     # web app on http://localhost:3000
 npm run worker                  # Telegram bot and alert loop
-npm test                        # 124 unit and scenario tests
+npm test                        # 130 unit and scenario tests
 ```
 
-Production runs on Vercel only: the bot is a webhook (`/api/telegram`), alert state is in Upstash Redis, and GitHub Actions triggers `/api/cron/alerts` every 10 minutes. See [docs/DEPLOY.md](docs/DEPLOY.md).
+Production runs on Vercel: the bot is a webhook (`/api/telegram`), state lives in Upstash Redis, and scheduled ticks trigger `/api/cron/alerts`, `/api/cron/autopilot`, `/api/cron/record`, and `/api/cron/exchange` (external cron recommended for reliable 5-10 minute execution, with GitHub Actions workflows as backup). See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 On Windows PowerShell use `npm.cmd run worker -- --once --dry-run` to pass flags through. `--once` runs a single scan tick, `--dry-run` prints alerts instead of sending them.
 
@@ -103,7 +122,7 @@ Useful scripts:
 
 - Hourly candles understate intra-hour extremes, so historical moves are slightly conservative.
 - Phoenix equity markets are months old. Earnings history leans on Nasdaq's public endpoints, which are unofficial and can fail; Gapguard then uses Phoenix history only and says so.
-- Macro releases have no per-asset history yet; they use a stated guide move. Kalshi odds are shown as context and do not change the risk level.
+- Macro releases measure historical 2026 FOMC and CPI windows from Phoenix 1h candles where the listing existed, falling back to a stated guide move for newer listings with fewer than 3 macro samples. Kalshi odds provide event-consensus context and hedge sizing estimates; execution links out to Kalshi until on-chain DFlow settlement is added.
 - "Safe leverage" on the board is historical: the highest leverage no past event would have liquidated. With fewer than three past events it is greyed out.
 - Fix projections ignore fees and leverage tier changes after a cut.
 - Reduce-only fixes are market orders with no price limit.
@@ -120,9 +139,9 @@ Useful scripts:
 
 ## Built during the hackathon
 
-Everything in this repository was written between Dec 3 and Dec 8, 2026. Mainnet RPC for fix simulation is provided by Helius (Developer plan). It uses the Phoenix Rise SDK (`@ellipsis-labs/rise`), Next.js, Solana wallet adapter, grammY and better-sqlite3.
+Everything in this repository was written between Dec 3 and Dec 8, 2026 for the Solana Perps and Prediction Markets hackathon. Mainnet RPC for fix simulation, durable-nonce Autopilot, and relayed wallet transactions is provided by Helius (Developer plan). Open-source dependencies: Phoenix Rise SDK (`@ellipsis-labs/rise`), Next.js, Solana wallet adapter, grammY, and better-sqlite3.
 
 ## Next
 
-- Hedge execution with prediction markets: buy the Kalshi outcome that hurts the position through DFlow, or a PREDICT pm-AMM gap market.
-- A Solflare entry point so traders see gap risk where they already trade.
+- On-chain macro hedge execution via DFlow prediction market routing directly inside the Fix panel.
+- Native Solflare Perps order-ticket integration using `GET /api/v1/risk`.

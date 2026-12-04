@@ -25,10 +25,26 @@ This week CRDO, MRVL, SNOW and CRM moved 9 to 13% on Phoenix within hours of rep
 
 ## X: reply 3 (exchange view)
 
-I found 100 Phoenix traders with open positions from public fills. Their $1.4M of open notional all faces FOMC and CPI next week, and $204K of it has its liquidation price inside the range of past moves.
+*(Replace `<TRADERS>`, `<NOTIONAL>`, and `<AT_RISK>` with the live figures on /exchange right before posting.)*
+
+I found `<TRADERS>` active Phoenix traders from public fills holding `<NOTIONAL>` of open notional into the weekend close, FOMC, and CPI, with `<AT_RISK>` sitting inside the range of past catalyst moves.
 https://gapguard-vert.vercel.app/exchange
 
-Built for the Solana Perps and Prediction Markets hackathon. Feedback welcome, especially from people trading stock perps.
+Built for the Solana Perps and Prediction Markets hackathon. Feedback welcome, especially from people trading stock perps on Phoenix or Solflare.
+
+## X: Monday Dec 7 follow-up (track record results)
+
+*(Post after Monday's reopen resolves /record. Replace placeholders with the live numbers on /record.)*
+
+Before Friday's close, Gapguard locked in public risk calls on `<TOTAL>` Phoenix equity and commodity positions: `<DANGER>` danger, `<WATCH>` watch, `<SAFE>` safe.
+
+After Monday's reopen:
+- `<DANGER_HIT>` of `<DANGER>` danger calls went through their liquidation price (`<EXITED>` traders cut or closed beforehand)
+- `<SAFE_HIT>` of `<SAFE>` safe calls did
+
+Full public record: https://gapguard-vert.vercel.app/record
+
+Next up: AVGO earnings (Dec 9) and FOMC / CPI next week. Check your wallet before the gap: https://gapguard-vert.vercel.app
 
 ## Phoenix Discord (#general or #feedback)
 

@@ -8,12 +8,12 @@ Production runs entirely on Vercel: https://gapguard-vert.vercel.app. The Telegr
 - Upstash for Redis (`gapguard-kv`) is installed from the Vercel Marketplace and injects `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 - Environment variables (production):
   - `PHOENIX_API_URL`: `https://perp-api.phoenix.trade`
-  - `SOLANA_RPC_URL`: Helius mainnet URL, sensitive, server only (fix simulation)
-  - `NEXT_PUBLIC_SOLANA_RPC_URL`: public mainnet RPC; it ships to browsers, so it must not carry the Helius key
+  - `SOLANA_RPC_URL`: Helius mainnet URL, sensitive, server only (fix simulation, Autopilot, and relayed wallet broadcast via `/api/tx/send` and `/api/tx/confirm`)
+  - `NEXT_PUBLIC_SOLANA_RPC_URL`: optional browser RPC fallback; wallet-signed fixes and Autopilot setup/cancel relay through `/api/tx/*` so browsers do not depend on public `api.mainnet-beta.solana.com`
   - `FLIGHT_BUILDER_AUTHORITY`: builder wallet public address
   - `PUBLIC_APP_URL`: `https://gapguard-vert.vercel.app`
   - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`: sensitive
-- `/api/scan`, `/api/telegram` and `/api/cron/alerts` declare `maxDuration = 300` (Fluid Compute).
+- `/api/scan`, `/api/telegram`, `/api/cron/alerts`, and `/api/cron/exchange` declare `maxDuration = 300` (Fluid Compute).
 
 ## Telegram webhook
 
@@ -21,9 +21,17 @@ Production runs entirely on Vercel: https://gapguard-vert.vercel.app. The Telegr
 
 Only one consumer can own the bot. While the webhook is set, the local worker's polling fails. To develop locally, run `npx tsx scripts/set-webhook.ts --delete`, then set the webhook again when done.
 
-## Alert tick
+## Scheduled jobs (alerts, Autopilot, record, exchange)
 
-`.github/workflows/alerts.yml` calls `GET /api/cron/alerts` with `Authorization: Bearer $CRON_SECRET` every 10 minutes (repo secret `CRON_SECRET`). GitHub may delay scheduled runs by a few minutes, well inside the default 2-hour alert lead time. Run it on demand with `gh workflow run alerts.yml`.
+`.github/workflows/alerts.yml` (every 10 minutes) triggers `/api/cron/alerts`, `/api/cron/autopilot`, and `/api/cron/record`, and `.github/workflows/exchange.yml` (hourly) triggers `/api/cron/exchange`, all authenticating with `Authorization: Bearer $CRON_SECRET`.
+
+Because GitHub Actions `schedule` triggers can lag by 60-90+ minutes on low-activity repos (which risks missing Autopilot's 60-minute pre-event window), configure an external cron service (such as cron-job.org or Upstash QStash) to call the same four endpoints with `Authorization: Bearer <CRON_SECRET>`:
+
+- Every 5 minutes: `GET https://gapguard-vert.vercel.app/api/cron/autopilot`
+- Every 10 minutes: `GET https://gapguard-vert.vercel.app/api/cron/alerts` and `GET https://gapguard-vert.vercel.app/api/cron/record`
+- Every 30 minutes: `GET https://gapguard-vert.vercel.app/api/cron/exchange`
+
+Keep the GitHub Actions workflows enabled as a fallback, or trigger them manually with `gh workflow run alerts.yml` and `gh workflow run exchange.yml`.
 
 ## Moving local subscriptions
 

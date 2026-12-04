@@ -156,22 +156,15 @@ Each agent works against mocks of the interfaces until integration on Dec 5 even
 
 ## Demo script (under 3 min)
 
-Revised Dec 4. No test funds: fixes are shown as mainnet simulations and a Blink, not a signed trade.
-
-1. 0:00 Problem. Home page evidence: CRDO, MRVL, SNOW, CRM moved 9 to 13% on Phoenix within hours of earnings. At 10x a 5% move liquidates.
-2. 0:20 Before the trade. Gap board, then /m/AVGO: slide to 10x long, "3 of 4 past earnings would have liquidated it", safe 4.5x. AVGO reports Dec 9.
-3. 0:45 Replay CRM Dec 2: the 10x long is liquidated, the cut survives.
-4. 1:05 Open positions. Paste a live trader wallet; danger rows on top with catalyst, odds and Kalshi odds for FOMC/CPI.
-5. 1:35 Fix. Simulate "Cut size" on mainnet (Helius), then open the same fix as a Blink to sign from Solflare.
-6. 1:55 Telegram. /check AVGO 10x long, /watch a wallet, an alert with "Review fix" and "Sign cut in wallet".
-7. 2:20 Exchange view: $402K of trader notional faces FOMC and CPI, 39% at danger or watch. Useful to Phoenix itself.
-8. 2:40 Why Solana and Phoenix, business model (Flight builder fee on every fix, 2 bps verified), next: hedge with Kalshi via DFlow.
+Superseded by [docs/demo-script.md](docs/demo-script.md), which covers Autopilot, the public `/record` track record, Kalshi macro odds and hedge sizing, Solflare integration, and the live `/exchange` view.
 
 ## Submission checklist
 
-- [ ] Public GitHub repo, README with setup, architecture, limits, threat model
-- [ ] Demo video under 3 min
+- [x] Public GitHub repo (`github.com/alexcsl/gapguard`), README with setup, architecture, limits, threat model
 - [x] Live URL: https://gapguard-vert.vercel.app
-- [ ] Mention Helius in the submission (server RPC for fix simulation)
-- [ ] State what was built during the hackathon
-- [ ] Submitted before Dec 8 20:00 WIB
+- [x] Helius Developer RPC credited in README (simulation, Autopilot, relayed signing)
+- [x] Hackathon build dates (Dec 3 to Dec 8, 2026) and open-source components disclosed in README
+- [ ] Run one real self-funded Autopilot cut on mainnet and link the Solscan tx
+- [ ] Capture fresh screenshots (Home, Dashboard with Autopilot, resolved `/record`) after Monday reopen
+- [ ] Record demo video under 3 min following `docs/demo-script.md`
+- [ ] Submit before Dec 8 20:00 WIB (4:00pm ET)
