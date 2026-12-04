@@ -10,7 +10,8 @@ const EVIDENCE = [
   { symbol: "CRM", date: "Dec 2", move: "-13.0%", note: "within one hour", hit: "10x longs" },
 ];
 
-const EXAMPLE_WALLET = "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA";
+const TRADER_WALLET = "H9hwaumBRtPjjwtB7RbZTzrrFJwnxaUYhkV81CZMBmyW";
+const MAKER_WALLET = "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA";
 
 const PILLARS = [
   {
@@ -54,13 +55,18 @@ export default function Home() {
           <Panel className="scroll-mt-20 p-4 sm:p-5" id="check">
             <WalletEntry />
           </Panel>
-          <Link
-            href={`/w/${EXAMPLE_WALLET}`}
-            className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
-          >
-            No Phoenix wallet? Try a live one with 100+ positions
-            {arrow}
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <Link
+              href={`/w/${TRADER_WALLET}`}
+              className={`inline-flex h-10 items-center gap-2 rounded-lg font-medium text-accent hover:underline ${focusRing}`}
+            >
+              No Phoenix wallet? Try a live trader (8 equity &amp; commodity positions)
+              {arrow}
+            </Link>
+            <Link href={`/w/${MAKER_WALLET}`} className={`text-xs text-muted hover:text-fg hover:underline ${focusRing}`}>
+              or a 112-position market maker
+            </Link>
+          </div>
         </div>
 
         <Panel className="overflow-hidden">

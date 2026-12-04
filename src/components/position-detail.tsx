@@ -1,14 +1,17 @@
 "use client";
 
+import { oddsForCatalyst } from "@/lib/kalshi";
 import type { WebPositionScan } from "@/lib/web/api-types";
 import { countdown, hitRateText, pct, price, usd, utcDateTime } from "@/lib/web/format";
 import { FixPanel } from "./fix-panel";
+import { MacroOddsLine, useMacroOdds } from "./macro-odds";
 import { LevelBadge, levelText } from "./ui";
 
 export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; wallet: string; now: number | null }) {
   const p = scan.position;
   const timeline = [...scan.assessments].sort((a, b) => Date.parse(a.catalyst.startsAt) - Date.parse(b.catalyst.startsAt));
   const worst = scan.worst;
+  const odds = useMacroOdds();
 
   return (
     <div className="grid gap-5 border-t border-border bg-surface-2/40 p-3 sm:p-4 lg:grid-cols-[1fr_1.1fr]">
@@ -54,6 +57,7 @@ export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; w
             <ol className="relative space-y-3 border-l border-border pl-4">
               {timeline.map((a) => {
                 const isWorst = a === worst || (worst && a.catalyst.startsAt === worst.catalyst.startsAt && a.catalyst.kind === worst.catalyst.kind);
+                const macroOdds = a.catalyst.kind === "macro" && odds ? oddsForCatalyst(odds, a.catalyst.label, a.catalyst.endsAt) : null;
                 return (
                   <li key={`${a.catalyst.kind}-${a.catalyst.startsAt}`} className="relative">
                     <span
@@ -69,10 +73,11 @@ export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; w
                       {utcDateTime(a.catalyst.startsAt)}
                       {now !== null && <> · {countdown(a.catalyst.startsAt, a.catalyst.endsAt, now)}</>}
                     </p>
+                    {macroOdds && <MacroOddsLine odds={macroOdds} compact />}
                     <p className="text-xs">
                       {a.historicalHitRate === null
                         ? hitRateText(null, a.stats)
-                        : `${hitRateText(a.historicalHitRate, a.stats)} reached ${pct(a.distanceToLiq)}`}
+                        : `${hitRateText(a.historicalHitRate, a.stats, a.distanceToLiq)} reached ${pct(a.distanceToLiq)}`}
                       {a.stats.moves.length > 0 && (
                         <span className="text-muted">
                           {" "}

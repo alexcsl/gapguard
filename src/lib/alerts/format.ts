@@ -1,6 +1,6 @@
 import type { WalletScan } from "../scan";
 import type { FixPlan, Position, RiskAssessment, RiskLevel } from "../types";
-import { blinkUrl } from "../web/actions";
+import { blinkUrl, solflareUrl } from "../web/actions";
 
 export interface Button {
   text: string;
@@ -102,12 +102,15 @@ export function formatAlert(
   }
   lines.push("");
   lines.push(`Wallet ${shortWallet(p.wallet)}`);
+  const reviewUrl = fixLink(opts.appUrl, p.wallet, p.symbol);
+  const publicHttps = /^https:\/\//.test(opts.appUrl);
   return {
     text: lines.join("\n"),
     buttons: [
-      { text: "Review fix", url: fixLink(opts.appUrl, p.wallet, p.symbol) },
+      { text: "Review fix", url: reviewUrl },
       { text: "Mute this event", callbackData: opts.muteData },
-      ...(opts.fix?.kind === "reduce" && /^https:\/\//.test(opts.appUrl)
+      ...(publicHttps ? [{ text: "Open in Solflare", url: solflareUrl(reviewUrl) }] : []),
+      ...(opts.fix?.kind === "reduce" && publicHttps
         ? [{ text: "Sign cut in wallet", url: blinkUrl(opts.appUrl, p.wallet, p.symbol, p.subaccountIndex) }]
         : []),
     ],

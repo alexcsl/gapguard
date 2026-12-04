@@ -1,13 +1,15 @@
 "use client";
 
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { VersionedTransaction } from "@solana/web3.js";
 import { useState } from "react";
+import { macroHedgeEstimate, oddsForCatalyst, type MacroHedgeEstimate } from "@/lib/kalshi";
 import type { FixPlan, RiskAssessment } from "@/lib/types";
 import type { FixRequest, FixResponse, WebPositionScan } from "@/lib/web/api-types";
-import { fixTitle, hitCount, pct, shortAddress, units } from "@/lib/web/format";
-import { blinkUrl } from "@/lib/web/actions";
+import { fixTitle, hitCount, pct, shortAddress, units, usd } from "@/lib/web/format";
+import { blinkUrl, solflareUrl } from "@/lib/web/actions";
+import { signAndRelay, waitForConfirmation } from "@/lib/web/tx-relay";
 import { AutopilotCard } from "./autopilot-card";
+import { useMacroOdds } from "./macro-odds";
 import { buttonClass } from "./ui";
 
 type RunState =
@@ -29,8 +31,26 @@ async function requestFix(body: FixRequest): Promise<FixResponse> {
   return json as FixResponse;
 }
 
-function decodeTx(base64: string): VersionedTransaction {
-  return VersionedTransaction.deserialize(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+function MacroHedgeCard({ hedge }: { hedge: MacroHedgeEstimate }) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-bg p-3 sm:p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-semibold">Macro surprise hedge (Kalshi {hedge.topic})</p>
+        <span className="font-mono text-xs text-muted">~{Math.round(hedge.price * 100)}c / contract</span>
+      </div>
+      <p className="text-sm text-muted">
+        Buy <span className="font-mono text-fg">{hedge.contracts.toLocaleString("en-US")} {hedge.side}</span> on{" "}
+        <span className="text-fg">{hedge.contractLabel}</span> (~{usd(hedge.estimatedCostUsd)}) to offset ~{usd(hedge.lossCoveredUsd)} of
+        liquidation loss if the {hedge.topic} release breaks consensus.
+      </p>
+      <div className="flex flex-wrap items-center gap-3 text-xs">
+        <a href={hedge.url} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
+          View market on Kalshi
+        </a>
+        <span className="text-faint">Estimate only (excludes fees and spread). On-chain DFlow execution planned.</span>
+      </div>
+    </div>
+  );
 }
 
 function hitsText(rate: number | null, worst: RiskAssessment): string {
@@ -82,7 +102,7 @@ function SimulationResult({ result }: { result: FixResponse }) {
 }
 
 function FixCard({ plan, scan, wallet }: { plan: FixPlan; scan: WebPositionScan; wallet: string }) {
-  const { publicKey, sendTransaction } = useWallet();
+  const { publicKey, signTransaction, sendTransaction } = useWallet();
   const { connection } = useConnection();
   const [run, setRun] = useState<RunState>({ status: "idle" });
   const worst = scan.worst!;
@@ -113,7 +133,8 @@ function FixCard({ plan, scan, wallet }: { plan: FixPlan; scan: WebPositionScan;
         return;
       }
       setRun({ status: "signing", result });
-      const signature = await sendTransaction(decodeTx(result.base64), connection);
+      const signature = await signAndRelay(result.base64, { signTransaction, sendTransaction }, connection);
+      await waitForConfirmation(signature);
       setRun({ status: "sent", signature, result });
     } catch (e) {
       setRun({ status: "error", message: e instanceof Error ? e.message : String(e) });
@@ -181,7 +202,19 @@ function FixCard({ plan, scan, wallet }: { plan: FixPlan; scan: WebPositionScan;
 }
 
 export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: string }) {
+  const odds = useMacroOdds();
   if (!scan.worst || scan.worst.distanceToLiq === null) return null;
+  const origin = typeof window === "undefined" ? "https://gapguard-vert.vercel.app" : window.location.origin;
+  const pageUrl = `${origin}/w/${encodeURIComponent(wallet)}?symbol=${encodeURIComponent(scan.position.symbol)}`;
+  const macroRisk = scan.assessments
+    .filter((a) => a.catalyst.kind === "macro" && a.level !== "safe" && a.distanceToLiq !== null)
+    .sort((a, b) => Date.parse(a.catalyst.startsAt) - Date.parse(b.catalyst.startsAt))[0];
+  const macroOdds = macroRisk && odds ? oddsForCatalyst(odds, macroRisk.catalyst.label, macroRisk.catalyst.endsAt) : null;
+  const lossAtLiq =
+    macroRisk && macroRisk.distanceToLiq !== null
+      ? Math.abs(scan.position.size * scan.position.markPrice) * macroRisk.distanceToLiq
+      : 0;
+  const hedge = macroOdds ? macroHedgeEstimate(macroOdds, lossAtLiq) : null;
   return (
     <div className="space-y-3">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Fixes</h4>
@@ -197,14 +230,20 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
           ))}
         </ul>
       )}
-      <a
-        href={blinkUrl(typeof window === "undefined" ? "" : window.location.origin, wallet, scan.position.symbol, scan.position.subaccountIndex)}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-block text-sm text-accent hover:underline"
-      >
-        Open as a Blink to sign from another wallet or device
-      </a>
+      {hedge && <MacroHedgeCard hedge={hedge} />}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <a
+          href={blinkUrl(origin, wallet, scan.position.symbol, scan.position.subaccountIndex)}
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent hover:underline"
+        >
+          Open as a Blink
+        </a>
+        <a href={solflareUrl(pageUrl)} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          Open in Solflare
+        </a>
+      </div>
     </div>
   );
 }

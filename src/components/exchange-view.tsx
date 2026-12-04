@@ -92,6 +92,8 @@ export function ExchangeView() {
   const t = snap.classes.trader;
   const m = snap.classes.maker;
   const atRisk = t.levels.danger.notional + t.levels.watch.notional;
+  const totalUsage = USAGE_LABELS.reduce((sum, [key]) => sum + (usage?.[key] ?? 0), 0);
+  const showUsage = totalUsage >= 20 || watching.wallets >= 5;
 
   return (
     <div className="space-y-6 pt-8">
@@ -161,7 +163,7 @@ export function ExchangeView() {
         )}
       </Panel>
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className={showUsage ? "grid gap-2 sm:grid-cols-2" : ""}>
         <Panel className="p-4 text-sm">
           <h2 className="font-semibold">Market makers, shown separately</h2>
           {m.wallets === 0 && snap.positionsSkipped > 0 ? (
@@ -176,16 +178,18 @@ export function ExchangeView() {
             </p>
           )}
         </Panel>
-        <Panel className="p-4 text-sm">
-          <h2 className="font-semibold">Gapguard usage</h2>
-          <p className="mt-1 text-muted">
-            {[
-              `${watching.wallets} wallets watched on Telegram`,
-              ...USAGE_LABELS.filter(([key]) => (usage?.[key] ?? 0) > 0).map(([key, label]) => `${usage![key]} ${label}`),
-            ].join(", ")}
-            . Counted since Dec 4.
-          </p>
-        </Panel>
+        {showUsage && (
+          <Panel className="p-4 text-sm">
+            <h2 className="font-semibold">Gapguard usage</h2>
+            <p className="mt-1 text-muted">
+              {[
+                `${watching.wallets} wallets watched on Telegram`,
+                ...USAGE_LABELS.filter(([key]) => (usage?.[key] ?? 0) > 0).map(([key, label]) => `${usage![key]} ${label}`),
+              ].join(", ")}
+              . Counted since Dec 4.
+            </p>
+          </Panel>
+        )}
       </div>
 
       <p className="text-xs text-faint">

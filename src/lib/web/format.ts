@@ -94,11 +94,15 @@ export function hitCount(rate: number | null, stats: GapStats): number | null {
   return Math.round(rate * stats.moves.length);
 }
 
-export function hitRateText(rate: number | null, stats: GapStats): string {
+export function hitRateText(rate: number | null, stats: GapStats, distance?: number | null): string {
   const n = stats.moves.length;
   const hits = hitCount(rate, stats);
   if (hits === null) {
     return stats.samples === 0 ? `No past ${eventNoun(stats.kind, 2)} on record` : `Only ${stats.samples} past ${eventNoun(stats.kind, stats.samples)}`;
+  }
+  if (hits === 0 && distance !== null && distance !== undefined) {
+    const absHits = stats.moves.filter((m) => Math.abs(m) >= distance - 1e-12).length;
+    if (absHits > 0) return `${absHits} of ${n} past ${eventNoun(stats.kind, n)} (other side)`;
   }
   return `${hits} of ${n} past ${eventNoun(stats.kind, n)}`;
 }

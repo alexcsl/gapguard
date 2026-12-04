@@ -33,3 +33,14 @@ export function blinkUrl(appUrl: string, wallet: string, symbol: string, subacco
   const action = `${appUrl.replace(/\/+$/, "")}${fixActionPath(wallet, symbol, subaccountIndex)}`;
   return `https://dial.to/?action=${encodeURIComponent(`solana-action:${action}`)}&cluster=mainnet`;
 }
+
+/** Solflare universal link that opens a Gapguard fix page inside Solflare's wallet browser. */
+export function solflareUrl(targetUrl: string): string {
+  let ref = targetUrl;
+  try {
+    ref = new URL(targetUrl).origin;
+  } catch {
+    // keep targetUrl when relative
+  }
+  return `https://solflare.com/ul/v1/browse/${encodeURIComponent(targetUrl)}?ref=${encodeURIComponent(ref)}`;
+}

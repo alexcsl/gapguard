@@ -91,7 +91,7 @@ function Row({
           <span className="block text-xs text-muted">{now === null ? " " : countdown(w.catalyst.startsAt, w.catalyst.endsAt, now)}</span>
         </span>
         <span className="order-7 justify-self-end text-xs md:order-none md:justify-self-start md:text-sm">
-          {hitRateText(w.historicalHitRate, w.stats)}
+          {hitRateText(w.historicalHitRate, w.stats, w.distanceToLiq)}
         </span>
         <svg
           viewBox="0 0 16 16"
