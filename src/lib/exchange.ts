@@ -56,7 +56,7 @@ const emptyLevels = (): Record<RiskLevel, LevelTotals> => ({
 
 const emptyClass = (): ClassTotals => ({ wallets: 0, positions: 0, notional: 0, levels: emptyLevels() });
 
-function catalystGroup(c: Catalyst): { key: string; label: string } {
+export function catalystGroup(c: Catalyst): { key: string; label: string } {
   if (c.kind === "weekend") return { key: `weekend|${c.startsAt}`, label: "Weekend market close" };
   if (c.kind === "macro") return { key: `macro|${c.label}|${c.startsAt}`, label: c.label };
   return { key: `${c.kind}|${c.symbol}|${c.startsAt}`, label: c.label };

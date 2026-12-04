@@ -1,5 +1,6 @@
 import { redisStore, safeEqual } from "@/lib/web/bot";
 import { computeExchange } from "@/lib/web/exchange-scan";
+import { updateRecord } from "@/lib/web/record";
 import { errorJson } from "@/lib/web/server";
 
 export const runtime = "nodejs";
@@ -17,10 +18,11 @@ export async function GET(req: Request) {
     const subscribed = (await store.subscriptions()).map((s) => s.wallet);
     const wallets = [...new Set([...(await store.traders()), ...subscribed])];
     const started = Date.now();
-    const snapshot = await computeExchange(wallets, BUDGET_MS);
-    await store.setJson("exchange", snapshot);
-    const { classes, walletsScanned, positionsSkipped } = snapshot;
-    return Response.json({ walletsScanned, positionsSkipped, classes, durationMs: Date.now() - started });
+    const scan = await computeExchange(wallets, BUDGET_MS);
+    await store.setJson("exchange", scan.snapshot);
+    const recorded = await updateRecord(store, scan);
+    const { classes, walletsScanned, positionsSkipped } = scan.snapshot;
+    return Response.json({ walletsScanned, positionsSkipped, classes, recorded, durationMs: Date.now() - started });
   } catch (e) {
     return errorJson(e);
   }

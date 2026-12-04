@@ -1,15 +1,26 @@
 import { aggregate, walletClass, type ExchangeSnapshot, type ScannedWallet } from "@/lib/exchange";
+import type { ScannedTrader } from "@/lib/record";
 import type { PositionScan } from "@/lib/scan";
+import type { Position } from "@/lib/types";
 import { phoenixData, scanOne } from "./server";
 
 const HORIZON_DAYS = 7;
 const CONCURRENCY = 4;
 const LOAD_CONCURRENCY = 4;
 
-/** Scans known wallets within a time budget and returns exchange-wide aggregates (no wallet addresses). */
-export async function computeExchange(wallets: string[], budgetMs: number, now = new Date()): Promise<ExchangeSnapshot> {
+export interface ExchangeScan {
+  /** Aggregates only, safe to publish. */
+  snapshot: ExchangeSnapshot;
+  /** Per-wallet trader scans, for the private prediction record. */
+  traders: ScannedTrader[];
+  /** Every wallet read this round, including ones with no open positions. */
+  read: { wallet: string; positions: Position[] }[];
+}
+
+/** Scans known wallets within a time budget. */
+export async function computeExchange(wallets: string[], budgetMs: number, now = new Date()): Promise<ExchangeScan> {
   const deadline = Date.now() + budgetMs;
-  const loaded: { wallet: string; positions: Awaited<ReturnType<ReturnType<typeof phoenixData>["loadPositions"]>> }[] = [];
+  const read: { wallet: string; positions: Position[] }[] = [];
   let nextWallet = 0;
   const loader = async () => {
     while (nextWallet < wallets.length && Date.now() <= deadline) {
@@ -17,7 +28,7 @@ export async function computeExchange(wallets: string[], budgetMs: number, now =
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const positions = await phoenixData().loadPositions(wallet);
-          if (positions.length) loaded.push({ wallet, positions });
+          read.push({ wallet, positions });
           break;
         } catch {
           // rate limited or Phoenix unavailable; back off, then skip it this round
@@ -27,11 +38,12 @@ export async function computeExchange(wallets: string[], budgetMs: number, now =
     }
   };
   await Promise.all(Array.from({ length: LOAD_CONCURRENCY }, loader));
-  loaded.sort((a, b) => a.positions.length - b.positions.length);
+  const loaded = read.filter((r) => r.positions.length > 0).sort((a, b) => a.positions.length - b.positions.length);
 
   const scanned: ScannedWallet[] = [];
+  const traders: ScannedTrader[] = [];
   let skipped = 0;
-  for (const { positions } of loaded) {
+  for (const { wallet, positions } of loaded) {
     if (Date.now() > deadline) {
       skipped += positions.length;
       continue;
@@ -51,7 +63,10 @@ export async function computeExchange(wallets: string[], budgetMs: number, now =
       }
     };
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    scanned.push({ cls: walletClass(positions.length), scans });
+    const cls = walletClass(positions.length);
+    scanned.push({ cls, scans });
+    if (cls === "trader") traders.push({ wallet, scans });
   }
-  return aggregate(scanned, { horizonDays: HORIZON_DAYS, walletsKnown: wallets.length, positionsSkipped: skipped, now });
+  const snapshot = aggregate(scanned, { horizonDays: HORIZON_DAYS, walletsKnown: wallets.length, positionsSkipped: skipped, now });
+  return { snapshot, traders, read };
 }

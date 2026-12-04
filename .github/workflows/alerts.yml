@@ -20,3 +20,9 @@ jobs:
           APP_URL: ${{ vars.APP_URL || 'https://gapguard-vert.vercel.app' }}
         run: |
           curl -fsS --max-time 320 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/alerts"
+      - name: Check finished events against the prediction record
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL || 'https://gapguard-vert.vercel.app' }}
+        run: |
+          curl -fsS --max-time 130 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/record"

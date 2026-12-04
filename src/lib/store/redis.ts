@@ -39,6 +39,7 @@ const k = {
   traders: () => `${P}traders`,
   json: (name: string) => `${P}json:${name}`,
   count: (name: string) => `${P}count:${name}`,
+  set: (name: string) => `${P}set:${name}`,
 };
 
 const eventField = (key: AlertKey) => `${key.symbol}|${key.kind}|${key.startsAt}`;
@@ -212,6 +213,20 @@ export class RedisStore implements AlertStore {
   async getJson<T>(name: string): Promise<T | null> {
     const raw = await this.cmd<string | null>("GET", k.json(name));
     return raw ? (JSON.parse(raw) as T) : null;
+  }
+
+  async addToSet(name: string, ...members: string[]): Promise<number> {
+    if (members.length === 0) return 0;
+    return this.cmd<number>("SADD", k.set(name), ...members);
+  }
+
+  async setMembers(name: string): Promise<string[]> {
+    return (await this.cmd<string[]>("SMEMBERS", k.set(name))) ?? [];
+  }
+
+  async getJsonMany<T>(names: string[]): Promise<(T | null)[]> {
+    const rows = await this.pipeline(names.map((n): Command => ["GET", k.json(n)]));
+    return rows.map((raw) => (raw ? (JSON.parse(raw as string) as T) : null));
   }
 
   async incr(name: string): Promise<number> {
