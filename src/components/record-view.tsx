@@ -15,8 +15,8 @@ const STATUS_LABEL: Record<PublicRecord["status"], string> = {
   resolved: "Checked against Phoenix marks",
 };
 
-function exitText(c: PublicCall): string {
-  if (!c.exit) return "Held into it";
+function exitText(c: PublicCall, status: PublicRecord["status"]): string {
+  if (!c.exit) return status === "upcoming" ? "Still open" : "Held into it";
   if (c.exit.kind === "closed") return "Closed before";
   return `Cut to ${Math.round(c.exit.kept * 100)}% before`;
 }
@@ -35,7 +35,7 @@ function Headline({ e }: { e: PublicRecord }) {
   if (e.status !== "resolved") {
     return (
       <p className="text-sm text-muted">
-        {d.calls} positions called danger, {w.calls} watch, {s.calls} safe.
+        {d.calls} {d.calls === 1 ? "position" : "positions"} called danger, {w.calls} watch, {s.calls} safe.
         {d.exited + w.exited > 0 && ` ${d.exited + w.exited} of the flagged positions were cut or closed before the event.`}
       </p>
     );
@@ -95,7 +95,7 @@ function EventCard({ e }: { e: PublicRecord }) {
                     <LevelBadge level={c.level as RiskLevel} />
                   </td>
                   <td className="hidden px-3 py-2.5 text-right font-mono sm:table-cell">{pct(c.distance)}</td>
-                  <td className="hidden px-3 py-2.5 text-muted md:table-cell">{exitText(c)}</td>
+                  <td className="hidden px-3 py-2.5 text-muted md:table-cell">{exitText(c, e.status)}</td>
                   <td className={`px-4 py-2.5 ${o.cls}`}>{o.text}</td>
                 </tr>
               );
@@ -105,7 +105,7 @@ function EventCard({ e }: { e: PublicRecord }) {
       )}
       {safeCount > 0 && (
         <p className="border-t border-border px-4 py-3 text-xs text-muted">
-          {safeCount} positions called safe are tracked too, so misses show up in the count above.
+          {safeCount} {safeCount === 1 ? "position" : "positions"} called safe {safeCount === 1 ? "is" : "are"} tracked too, so misses show up in the count above.
         </p>
       )}
     </Panel>
