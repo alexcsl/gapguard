@@ -19,4 +19,9 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           APP_URL: ${{ vars.APP_URL || 'https://gapguard-vert.vercel.app' }}
         run: |
-          curl -fsS --max-time 320 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/exchange"
+          started=$(date -u +%Y-%m-%dT%H:%M:%S)
+          # the edge can drop this long, silent request after the scan has already saved its snapshot
+          curl -fsS --max-time 320 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/exchange" || echo "scan request ended early (exit $?)"
+          generated=$(curl -fsS "$APP_URL/api/exchange?run=$GITHUB_RUN_ID" | jq -r '.snapshot.generatedAt')
+          echo "snapshot generated at $generated"
+          [[ "$generated" > "$started" ]]

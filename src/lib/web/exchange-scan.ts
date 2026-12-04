@@ -4,7 +4,7 @@ import { phoenixData, scanOne } from "./server";
 
 const HORIZON_DAYS = 7;
 const CONCURRENCY = 4;
-const LOAD_CONCURRENCY = 8;
+const LOAD_CONCURRENCY = 4;
 
 /** Scans known wallets within a time budget and returns exchange-wide aggregates (no wallet addresses). */
 export async function computeExchange(wallets: string[], budgetMs: number, now = new Date()): Promise<ExchangeSnapshot> {
@@ -14,11 +14,15 @@ export async function computeExchange(wallets: string[], budgetMs: number, now =
   const loader = async () => {
     while (nextWallet < wallets.length && Date.now() <= deadline) {
       const wallet = wallets[nextWallet++];
-      try {
-        const positions = await phoenixData().loadPositions(wallet);
-        if (positions.length) loaded.push({ wallet, positions });
-      } catch {
-        // wallet closed or Phoenix unavailable; skip it this round
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const positions = await phoenixData().loadPositions(wallet);
+          if (positions.length) loaded.push({ wallet, positions });
+          break;
+        } catch {
+          // rate limited or Phoenix unavailable; back off, then skip it this round
+          await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+        }
       }
     }
   };
