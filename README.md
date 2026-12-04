@@ -1,10 +1,10 @@
 # Gapguard
 
-Gap-risk protection for Phoenix perps. Gapguard warns traders before earnings reports, weekend market closes and macro releases that can gap a position straight through its liquidation price, shows how often that asset has moved that far before, and builds a one-tap fix.
+A stop-loss can't catch a gap. Gapguard checks Phoenix perp positions against the next earnings report, weekend close and macro release, cuts them before the gap if the trader wants, and publishes how its calls turned out.
 
 Built for the Solana Perps and Prediction Markets hackathon, Dec 2026.
 
-Live: https://gapguard-vert.vercel.app (Gap board: [/board](https://gapguard-vert.vercel.app/board), example market: [/m/AVGO](https://gapguard-vert.vercel.app/m/AVGO)). Telegram: [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot).
+Live: https://gapguard-vert.vercel.app (markets: [/board](https://gapguard-vert.vercel.app/board), track record: [/record](https://gapguard-vert.vercel.app/record), example market: [/m/AVGO](https://gapguard-vert.vercel.app/m/AVGO)). Telegram: [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot).
 
 ![Replay of CRM earnings on Dec 2](docs/img/replay.png)
 
@@ -25,14 +25,23 @@ At 10x with Phoenix's default maintenance margin, a position is liquidated after
 
 ## What Gapguard does
 
-1. **Warn.** Every open position is checked against each catalyst in the next 14 days: earnings dates and session times published by Phoenix, the weekend window when Phoenix prices the market internally, and US CPI and FOMC releases.
-2. **Odds.** Distance to liquidation is compared with that asset's own history on the same kind of event, stated plainly: "5 of 35 past weekends would reach it". With too little history, Gapguard says so and uses a stated guide move instead of guessing.
-3. **Fix.** Cut size (reduce-only market order) or add collateral, built for the real position and simulated on mainnet before the trader signs.
-4. **Alert.** A Telegram bot ([@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot)) sends the warning ahead of the event, at a lead time the trader chooses, with a link straight to the fix and a "Sign cut in wallet" button.
-5. **Before the trade.** The Gap board lists every Phoenix equity and commodity perp with its next earnings, worst past move, and the highest leverage at which no past event would have liquidated a fresh position. Each market page replays every past earnings report and weekend against a side and leverage you pick. No wallet needed, and every page has a share image with the numbers.
-6. **Prediction-market odds.** FOMC and CPI catalysts show Kalshi's implied odds, and flag releases where traders disagree (top outcome under 80%), when a surprise and a gap are more likely.
-7. **Blinks.** Every cut is also a Solana Action (`/api/actions/fix`, discoverable through `/actions.json`), so the fix opens as a Blink and can be signed from Solflare, Phantom or any wallet on any device. The Action refuses to build for any wallet other than the position owner.
-8. **Exchange view.** `/exchange` finds Phoenix traders from public fills (signers of taker transactions, read through Helius) and totals their open notional by upcoming catalyst and risk level, with market makers reported separately. Aggregates only, no wallet addresses. Refreshed hourly.
+### Check
+
+- **Your positions.** Paste a wallet and every open position is checked against each catalyst in the next 14 days: earnings dates and session times published by Phoenix, the weekend window when Phoenix prices the market internally, and US CPI and FOMC releases. Distance to liquidation is compared with that asset's own history on the same kind of event, stated plainly: "5 of 35 past weekends would reach it". With too little history, Gapguard says so and uses a stated guide move instead of guessing.
+- **Before the trade.** [Markets](https://gapguard-vert.vercel.app/board) lists every Phoenix equity and commodity perp with its next earnings, worst past move, and the highest leverage at which no past event would have liquidated a fresh position. Each market page replays past events against a side and leverage you pick, and `/check AVGO 10x long` gives the same answer in Telegram.
+
+### Protect
+
+- **Fix now.** Cut size (reduce-only market order) or add collateral, built for the real position and simulated on mainnet before the trader signs. Every cut is also a Solana Action, so it opens as a Blink in Solflare, Phantom or any wallet.
+- **Autopilot.** The trader signs a reduce-only cut once. It is a durable-nonce transaction, so it stays valid until used or cancelled. About an hour before the event, Gapguard re-checks the position and sends the cut only if it is still at risk; otherwise it discards it. Cancelling advances the nonce on-chain, which invalidates the signature. Gapguard never holds keys.
+- **Alerts.** [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot) warns ahead of each event at a lead time the trader chooses, with a "Sign cut in wallet" button.
+
+### Proof
+
+- **Track record.** 48 hours before each event, Gapguard records its verdict on every known Phoenix trader position that faces it, including the ones it calls safe. After the event it compares the worst Phoenix mark with the liquidation price recorded beforehand and publishes the result at [/record](https://gapguard-vert.vercel.app/record). Calls are never edited afterwards, and wallets are never shown.
+- **Exchange view.** [/exchange](https://gapguard-vert.vercel.app/exchange) finds Phoenix traders from public fills (signers of taker transactions, read through Helius) and totals their open notional by upcoming catalyst and risk level, with market makers reported separately.
+
+FOMC and CPI catalysts also show Kalshi's implied odds as context.
 
 ![Dashboard](docs/img/dashboard.png)
 
@@ -76,7 +85,7 @@ npm install
 cp .env.example .env.local      # set SOLANA_RPC_URL and TELEGRAM_BOT_TOKEN
 npm run dev                     # web app on http://localhost:3000
 npm run worker                  # Telegram bot and alert loop
-npm test                        # 112 unit and scenario tests
+npm test                        # 124 unit and scenario tests
 ```
 
 Production runs on Vercel only: the bot is a webhook (`/api/telegram`), alert state is in Upstash Redis, and GitHub Actions triggers `/api/cron/alerts` every 10 minutes. See [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -88,6 +97,7 @@ Useful scripts:
 - `npx tsx scripts/smoke.ts <wallet>`: end-to-end scan in the terminal
 - `npx tsx scripts/simulate-fix.ts`: build and simulate a reduce and an add-collateral fix
 - `npm run fixtures`: refresh the Phoenix fixtures used by tests
+- `npx tsx scripts/autopilot-probe.ts`: simulate a real trader's reduce-only cut inside a durable-nonce transaction
 
 ## Limits
 
@@ -101,7 +111,8 @@ Useful scripts:
 
 ## Threat model
 
-- **No custody.** Gapguard never holds keys or funds. Every fix is an unsigned transaction the trader reviews and signs in their own wallet. There is no session key or auto-execution.
+- **No custody.** Gapguard never holds keys or funds. Every fix is a transaction the trader reviews and signs in their own wallet. There is no session key.
+- **Autopilot.** The stored transaction can do exactly one thing: the reduce-only cut the trader signed, on the position's own nonce account (derived from the wallet with a fixed seed). The server accepts it only if its message is byte-identical to the one it built and the signature verifies. It is sent with preflight on, deleted once sent or stood down, and the trader can invalidate it at any time by advancing the nonce.
 - **Server-side rebuild.** `/api/fix` reloads the position from Phoenix and matches the requested plan against a fresh scan, so a tampered client cannot request a different size or market. Orders are reduce-only, which the Phoenix program enforces.
 - **Simulation first.** Every fix is simulated on mainnet before signing, and the result is shown in plain language.
 - **Bot data.** The bot stores Telegram chat IDs, public wallet addresses, lead times and sent-alert records. Nothing secret. The bot token lives only in the server environment and is scrubbed from logs.

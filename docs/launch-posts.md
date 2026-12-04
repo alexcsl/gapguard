@@ -19,10 +19,9 @@ This week CRDO, MRVL, SNOW and CRM moved 9 to 13% on Phoenix within hours of rep
 
 ## X: reply 2 (what it does)
 
-- Gap board: next earnings and the leverage that survived every past gap, for all 52 Phoenix stocks and 4 commodities
-- Paste a wallet: each position checked against the next earnings, weekend close, CPI and FOMC
-- One-tap fix (cut size or add margin), simulated on mainnet, signable as a Blink
-- Telegram alerts before the event: t.me/Gapguard_SOL_Bot
+- Check: paste a wallet, and each position is tested against its next earnings, weekend close, CPI and FOMC
+- Protect: cut now in one signed transaction, or turn on Autopilot. You sign the cut once, and it is sent an hour before the event only if you are still at risk
+- Proof: every call is recorded before the event and checked after it, in public: gapguard-vert.vercel.app/record
 
 ## X: reply 3 (exchange view)
 
