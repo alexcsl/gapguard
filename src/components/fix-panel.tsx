@@ -40,7 +40,7 @@ function MacroHedgeCard({ hedge }: { hedge: MacroHedgeEstimate }) {
       </div>
       <p className="text-sm text-muted">
         Buy <span className="font-mono text-fg">{hedge.contracts.toLocaleString("en-US")} {hedge.side}</span> on{" "}
-        <span className="text-fg">{hedge.contractLabel}</span> (~{usd(hedge.estimatedCostUsd)}) to offset ~{usd(hedge.lossCoveredUsd)} of
+        <span className="text-fg">{hedge.contractLabel}</span> (~${hedge.estimatedCostUsd.toFixed(2)}) to offset ~{usd(hedge.lossCoveredUsd)} of
         liquidation loss if the {hedge.topic} release breaks consensus.
       </p>
       <div className="flex flex-wrap items-center gap-3 text-xs">
