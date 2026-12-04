@@ -26,7 +26,7 @@ This week CRDO, MRVL, SNOW and CRM moved 9 to 13% on Phoenix within hours of rep
 
 ## X: reply 3 (exchange view)
 
-Across Phoenix traders I could find from public fills: $402K of open notional faces FOMC and CPI next week, and 39% of it sits within the range of past moves.
+I found 100 Phoenix traders with open positions from public fills. Their $1.4M of open notional all faces FOMC and CPI next week, and $204K of it has its liquidation price inside the range of past moves.
 https://gapguard-vert.vercel.app/exchange
 
 Built for the Solana Perps and Prediction Markets hackathon. Feedback welcome, especially from people trading stock perps.

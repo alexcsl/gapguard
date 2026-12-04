@@ -163,10 +163,17 @@ export function ExchangeView() {
       <div className="grid gap-2 sm:grid-cols-2">
         <Panel className="p-4 text-sm">
           <h2 className="font-semibold">Market makers, shown separately</h2>
-          <p className="mt-1 text-muted">
-            {m.wallets} wallets with more than 50 positions: {m.positions} positions, {usd(m.notional, true)} notional,{" "}
-            <span className="text-danger">{m.levels.danger.positions} at danger</span>.
-          </p>
+          {m.wallets === 0 && snap.positionsSkipped > 0 ? (
+            <p className="mt-1 text-muted">
+              Wallets with more than 50 positions are scanned last and were not reached in this round&apos;s time limit. They hold
+              little notional.
+            </p>
+          ) : (
+            <p className="mt-1 text-muted">
+              {m.wallets} wallets with more than 50 positions: {m.positions} positions, {usd(m.notional, true)} notional,{" "}
+              <span className="text-danger">{m.levels.danger.positions} at danger</span>.
+            </p>
+          )}
         </Panel>
         <Panel className="p-4 text-sm">
           <h2 className="font-semibold">Gapguard usage</h2>
