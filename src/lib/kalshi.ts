@@ -70,7 +70,7 @@ export function toMacroOdds(topic: MacroTopic, series: string, ladder: boolean, 
   if (ladder) outcomes.sort((a, b) => strike(a.label) - strike(b.label));
   else outcomes.sort((a, b) => b.probability - a.probability);
   const consensus = ladder
-    ? Math.max(...outcomes.map((o) => Math.abs(o.probability - 0.5))) * 2
+    ? Math.min(...outcomes.map((o) => Math.abs(o.probability - 0.5))) * 2
     : outcomes[0].probability;
   return {
     topic,
@@ -119,4 +119,57 @@ export function oddsForCatalyst(all: MacroOdds[], label: string, endsAt: string)
   if (!topic) return null;
   const end = Date.parse(endsAt);
   return all.find((o) => o.topic === topic && Math.abs(Date.parse(o.closesAt) - end) <= 2 * 86_400_000) ?? null;
+}
+
+export interface MacroHedgeEstimate {
+  topic: MacroTopic;
+  eventTitle: string;
+  contractLabel: string;
+  side: "YES" | "NO";
+  price: number;
+  contracts: number;
+  estimatedCostUsd: number;
+  lossCoveredUsd: number;
+  url: string;
+}
+
+/**
+ * Estimates the Kalshi surprise contract stake that offsets lossAtLiqUsd if the release breaks consensus.
+ * Estimate only; excludes exchange fees and book spread.
+ */
+export function macroHedgeEstimate(odds: MacroOdds, lossAtLiqUsd: number): MacroHedgeEstimate | null {
+  if (!Number.isFinite(lossAtLiqUsd) || lossAtLiqUsd <= 0 || odds.outcomes.length === 0) return null;
+  let contractLabel: string;
+  let side: "YES" | "NO";
+  let rawPrice: number;
+  if (odds.ladder) {
+    const rung = pivotalRungs(odds, 1)[0];
+    if (!rung) return null;
+    contractLabel = rung.label;
+    if (rung.probability <= 0.5) {
+      side = "YES";
+      rawPrice = rung.probability;
+    } else {
+      side = "NO";
+      rawPrice = 1 - rung.probability;
+    }
+  } else {
+    const top = odds.outcomes[0];
+    contractLabel = top.label;
+    side = "NO";
+    rawPrice = 1 - top.probability;
+  }
+  const price = Math.min(0.95, Math.max(0.02, rawPrice));
+  const contracts = Math.ceil(lossAtLiqUsd / (1 - price));
+  return {
+    topic: odds.topic,
+    eventTitle: odds.title,
+    contractLabel,
+    side,
+    price,
+    contracts,
+    estimatedCostUsd: Math.round(contracts * price * 100) / 100,
+    lossCoveredUsd: Math.round(lossAtLiqUsd * 100) / 100,
+    url: odds.url,
+  };
 }

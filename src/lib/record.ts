@@ -103,28 +103,38 @@ export function capture(
         const prev = idx >= 0 ? record.calls[idx] : null;
         const size = Math.abs(p.size);
         const peakSize = Math.max(prev?.peakSize ?? 0, size);
-        const call: Call = {
-          id: hash(`${pk}|${key}`),
-          wallet: trader.wallet,
-          sub: p.subaccountIndex,
-          symbol: p.symbol,
-          side: p.size > 0 ? 1 : -1,
-          peakSize,
-          size,
-          leverage: p.leverage,
-          notional: size * p.markPrice,
-          mark: p.markPrice,
-          liqPrice: p.liquidationPrice,
-          distance: a.distanceToLiq,
-          level: a.level,
-          hitRate: a.historicalHitRate,
-          samples: a.stats.samples,
-          catalystStartsAt: a.catalyst.startsAt,
-          catalystEndsAt: a.catalyst.endsAt,
-          firstCalledAt: prev?.firstCalledAt ?? at,
-          calledAt: at,
-        };
-        if (size < peakSize * REDUCED_BELOW) call.exit = { kind: "reduced", at, kept: size / peakSize };
+        const reduced = size < peakSize * REDUCED_BELOW;
+        const keepPriorCall = prev !== null && reduced && LEVEL_ORDER[prev.level] < LEVEL_ORDER[a.level];
+        const call: Call = keepPriorCall
+          ? {
+              ...prev,
+              peakSize,
+              size,
+              calledAt: at,
+              exit: { kind: "reduced", at, kept: size / peakSize },
+            }
+          : {
+              id: hash(`${pk}|${key}`),
+              wallet: trader.wallet,
+              sub: p.subaccountIndex,
+              symbol: p.symbol,
+              side: p.size > 0 ? 1 : -1,
+              peakSize,
+              size,
+              leverage: p.leverage,
+              notional: size * p.markPrice,
+              mark: p.markPrice,
+              liqPrice: p.liquidationPrice,
+              distance: a.distanceToLiq,
+              level: a.level,
+              hitRate: a.historicalHitRate,
+              samples: a.stats.samples,
+              catalystStartsAt: a.catalyst.startsAt,
+              catalystEndsAt: a.catalyst.endsAt,
+              firstCalledAt: prev?.firstCalledAt ?? at,
+              calledAt: at,
+              ...(reduced ? { exit: { kind: "reduced" as const, at, kept: size / peakSize } } : {}),
+            };
         if (idx >= 0) record.calls[idx] = call;
         else record.calls.push(call);
       }

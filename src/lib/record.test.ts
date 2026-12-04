@@ -73,6 +73,8 @@ describe("prediction record", () => {
     const calls = second[0].calls;
     const avgo = calls.find((c) => c.symbol === "AVGO")!;
     expect(avgo.exit).toMatchObject({ kind: "reduced", kept: 0.4 });
+    expect(avgo.level).toBe("danger");
+    expect(avgo.liqPrice).toBe(90);
     expect(avgo.peakSize).toBe(10);
     expect(avgo.firstCalledAt).toBe(NOW.toISOString());
     expect(calls.find((c) => c.symbol === "NVDA")!.exit?.kind).toBe("closed");

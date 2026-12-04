@@ -25,7 +25,7 @@ function outcomeText(c: PublicCall, e: PublicRecord): { text: string; cls: strin
   if (!c.outcome) return { text: `Checked ${shortDate(e.resultsAt)}`, cls: "text-muted" };
   const move = signedPct(c.outcome.adverseMove);
   if (!c.outcome.reached) return { text: `Held (worst ${move})`, cls: "text-safe" };
-  return { text: c.exit?.kind === "closed" ? `Would have hit liquidation (${move})` : `Hit liquidation (${move})`, cls: "text-danger" };
+  return { text: c.exit ? `Would have hit liquidation (${move})` : `Hit liquidation (${move})`, cls: "text-danger" };
 }
 
 function Headline({ e }: { e: PublicRecord }) {

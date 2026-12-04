@@ -95,7 +95,14 @@ function catalystReason(c: Catalyst): string {
 export function historyReason(stats: GapStats, size: number, distance: number | null, bound: GeneralBound): string {
   const n = stats.moves.length;
   if (stats.samples >= MIN_SAMPLES_FOR_HIT_RATE && n > 0) {
-    return `${countHits(stats.moves, size, distance)} of ${n} past ${eventNoun(stats.kind, n)} would reach it`;
+    const hits = countHits(stats.moves, size, distance);
+    if (hits === 0 && distance !== null) {
+      const absHits = stats.moves.filter((m) => Math.abs(m) >= distance - EPSILON).length;
+      if (absHits > 0) {
+        return `${absHits} of ${n} past ${eventNoun(stats.kind, n)} moved at least ${pct(distance)} in the other direction (gaps treated as two-sided)`;
+      }
+    }
+    return `${hits} of ${n} past ${eventNoun(stats.kind, n)} would reach it`;
   }
   const lead = stats.samples === 0
     ? `No past ${eventNoun(stats.kind, 2)} on Phoenix`

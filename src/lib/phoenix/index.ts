@@ -5,12 +5,14 @@ import {
   earningsCatalysts,
   earningsWindow,
   macroCatalysts,
+  macroWindow,
   weekendCatalysts,
   withinHorizon,
   type EarningsTime,
 } from "./catalysts";
 import { DEFAULT_API_URL, PhoenixHttp, type FetchFn, type MarketConfig } from "./client";
 import { phoenixSample, summarize, type DetailedGapStats, type GapSample } from "./gaps";
+import { MACRO_EVENTS } from "./macro";
 import { dailyEarningsGap, nasdaqDailyBars, nasdaqPastEarningsDates } from "./nasdaq";
 import { assetClassOf, mapTraderState } from "./positions";
 import { DAY, iso, zonedToUtc } from "./time";
@@ -134,12 +136,28 @@ export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataCli
     return samples;
   }
 
+  async function macroSamples(market: MarketConfig, nowMs: number): Promise<GapSample[]> {
+    const assetClass = assetClassOf(market);
+    const bars = await http.hourlyHistory(market.symbol, nowMs);
+    if (bars.length === 0) return [];
+    const samples: GapSample[] = [];
+    for (const e of MACRO_EVENTS) {
+      if (!e.appliesTo.includes(assetClass)) continue;
+      const w = macroWindow(e);
+      if (w.start >= nowMs) continue;
+      const sample = phoenixSample(bars, w);
+      if (sample) samples.push({ ...sample, note: e.label });
+    }
+    return samples;
+  }
+
   async function loadGapStats(symbol: string, kind: CatalystKind): Promise<DetailedGapStats> {
     const market = await http.market(symbol);
     const nowMs = now();
     let samples: GapSample[] = [];
     if (kind === "weekend") samples = await weekendSamples(market, nowMs);
     else if (kind === "earnings") samples = await earningsSamples(market, nowMs);
+    else if (kind === "macro") samples = await macroSamples(market, nowMs);
     return summarize(symbol, kind, samples);
   }
 

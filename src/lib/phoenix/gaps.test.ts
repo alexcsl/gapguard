@@ -59,6 +59,37 @@ describe("loadGapStats weekend", () => {
   });
 });
 
+describe("loadGapStats macro", () => {
+  it("measures past 2026 CPI and FOMC windows from Phoenix candles", async () => {
+    const base = fixtureFetch();
+    const cpiStart = Date.parse("2026-11-10T13:30:00Z");
+    const mockBars = [
+      { time: Date.parse("2026-11-10T12:00:00Z"), markOpen: 100, markHigh: 100.5, markLow: 99.5, markClose: 100 },
+      { time: Date.parse("2026-11-10T13:00:00Z"), markOpen: 100, markHigh: 101, markLow: 97, markClose: 98 },
+      { time: Date.parse("2026-11-10T14:00:00Z"), markOpen: 98, markHigh: 99, markLow: 96.5, markClose: 97 },
+      { time: Date.parse("2026-11-10T15:00:00Z"), markOpen: 97, markHigh: 98, markLow: 97, markClose: 97.5 },
+      { time: Date.parse("2026-11-10T16:00:00Z"), markOpen: 97.5, markHigh: 98, markLow: 97, markClose: 97.5 },
+      { time: Date.parse("2026-11-10T17:00:00Z"), markOpen: 97.5, markHigh: 98, markLow: 97, markClose: 97.5 },
+    ];
+    const fetchWithMacro: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes("/v1/candles_v2/BTC")) {
+        return new Response(JSON.stringify({ bars: mockBars, page: { hasMore: false } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return base(input, init);
+    };
+    const data = createPhoenixData({ fetch: fetchWithMacro, now });
+    const s = await data.loadGapStats("BTC", "macro");
+    const novCpi = s.sampleDetails.find((x) => Date.parse(x.startsAt) === cpiStart);
+    expect(novCpi).toBeDefined();
+    expect(novCpi!.source).toBe("phoenix_mark_1h");
+    expect(novCpi!.move).toBeCloseTo(-0.035, 6);
+  });
+});
+
 describe("summarize", () => {
   it("computes percentiles over absolute moves", () => {
     const mk = (move: number, i: number): GapSample => ({

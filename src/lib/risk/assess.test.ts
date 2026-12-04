@@ -117,6 +117,13 @@ describe("assessRisk", () => {
     expect(a.level).toBe("safe");
     expect(fixPlans(a)).toEqual([]);
   });
+
+  it("explains two-sided magnitude when past moves were only in the opposite direction", () => {
+    const a = assessRisk(position({ liquidationPrice: 97 }), weekend, stats([0.04, 0.05, 0.06], { kind: "weekend" }));
+    expect(a.level).toBe("danger");
+    expect(a.historicalHitRate).toBe(0);
+    expect(a.reasons[2]).toContain("3 of 3 past weekends moved at least 3.0% in the other direction");
+  });
 });
 
 describe("fixPlans", () => {
