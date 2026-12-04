@@ -102,6 +102,7 @@ export function AutopilotCard({ scan, wallet }: { scan: WebPositionScan; wallet:
 
   const busy = phase.status === "working";
   const armed = order?.status === "armed";
+  const unsentSignature = order?.status === "stood_down" || order?.status === "expired" || order?.status === "failed";
 
   return (
     <div className="space-y-3 rounded-lg border border-accent/40 bg-bg p-3 sm:p-4">
@@ -131,6 +132,14 @@ export function AutopilotCard({ scan, wallet }: { scan: WebPositionScan; wallet:
               </a>
             </>
           )}
+        </p>
+      )}
+      {unsentSignature && canSign && (
+        <p className="text-xs text-muted">
+          Gapguard deleted its copy of your signed cut, but the signature stays valid until the nonce moves.{" "}
+          <button type="button" className="text-accent underline disabled:opacity-50" onClick={cancel} disabled={busy}>
+            Invalidate it on-chain
+          </button>
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

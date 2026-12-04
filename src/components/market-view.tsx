@@ -98,7 +98,7 @@ export function MarketView({ symbol }: { symbol: string }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/board" className={`text-sm text-muted hover:text-fg ${focusRing}`}>
-            Gap board
+            Markets
           </Link>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">
             <span className="font-mono">{d.symbol}</span> {d.name && <span className="text-muted">{d.name}</span>}

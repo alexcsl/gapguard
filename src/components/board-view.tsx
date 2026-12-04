@@ -89,7 +89,7 @@ export function BoardView() {
   return (
     <div className="space-y-5 pt-8">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Gap board</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Markets</h1>
         <p className="max-w-2xl text-sm text-muted text-pretty">
           Every Phoenix equity and commodity perp, measured against its own past earnings and weekend closes. &quot;Safe leverage&quot; is
           the highest leverage at which no past event would have liquidated a fresh position. No wallet needed.

@@ -198,7 +198,7 @@ export function ExchangeView() {
           Check my positions
         </Link>
         <Link href="/board" className={buttonClass.secondary}>
-          Gap board
+          Markets
         </Link>
       </div>
     </div>

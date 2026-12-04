@@ -20,19 +20,13 @@ export function SiteHeader() {
             href="/board"
             className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Board
+            Markets
           </Link>
           <Link
-            href="/exchange"
+            href="/record"
             className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Exposure
-          </Link>
-          <Link
-            href="/replay"
-            className="hidden h-10 items-center rounded-md px-2 sm:inline-flex hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Replay
+            Record
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">

@@ -173,10 +173,11 @@ export async function buildCancel(wallet: string, symbol: string, sub: number): 
 /** Marks an order cancelled once its nonce has moved, which only the wallet can do. */
 export async function confirmCancel(store: RedisStore, wallet: string, symbol: string, sub: number, now = new Date()): Promise<AutopilotOrder | null> {
   const r = await store.getJson<ArmedRecord>(doc(recordKey(wallet, symbol, sub)));
-  if (!r || r.status !== "armed") return r ? publicOrder(r) : null;
+  if (!r || r.status === "sent" || r.status === "cancelled") return r ? publicOrder(r) : null;
   const state = await readNonce(SOLANA_RPC_URL, await nonceAddress(wallet, symbol, sub));
   if (state && state.nonce === r.nonce) throw new HttpError(409, "The nonce has not moved yet. Wait for the cancel transaction to confirm.", "not_cancelled");
-  const next: ArmedRecord = { ...r, status: "cancelled", note: "Cancelled from the wallet.", signedTx: null, updatedAt: now.toISOString() };
+  const note = r.status === "armed" ? "Cancelled from the wallet." : "The unsent signed cut was invalidated on-chain.";
+  const next: ArmedRecord = { ...r, status: "cancelled", note, signedTx: null, updatedAt: now.toISOString() };
   await save(store, next);
   return publicOrder(next);
 }
