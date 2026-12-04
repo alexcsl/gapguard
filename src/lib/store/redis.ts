@@ -36,6 +36,9 @@ const k = {
   alert: (id: number) => `${P}alert:${id}`,
   sent: (chat: string, wallet: string) => `${P}sent:${chat}:${wallet}`,
   mutes: (chat: string, wallet: string) => `${P}mutes:${chat}:${wallet}`,
+  traders: () => `${P}traders`,
+  json: (name: string) => `${P}json:${name}`,
+  count: (name: string) => `${P}count:${name}`,
 };
 
 const eventField = (key: AlertKey) => `${key.symbol}|${key.kind}|${key.startsAt}`;
@@ -191,5 +194,32 @@ export class RedisStore implements AlertStore {
         return expires === "" || Date.parse(expires) > now.getTime();
       },
     };
+  }
+
+  async addTraders(wallets: string[]): Promise<number> {
+    if (wallets.length === 0) return 0;
+    return this.cmd<number>("SADD", k.traders(), ...wallets);
+  }
+
+  async traders(): Promise<string[]> {
+    return (await this.cmd<string[]>("SMEMBERS", k.traders())) ?? [];
+  }
+
+  async setJson(name: string, value: unknown): Promise<void> {
+    await this.cmd("SET", k.json(name), JSON.stringify(value));
+  }
+
+  async getJson<T>(name: string): Promise<T | null> {
+    const raw = await this.cmd<string | null>("GET", k.json(name));
+    return raw ? (JSON.parse(raw) as T) : null;
+  }
+
+  async incr(name: string): Promise<number> {
+    return this.cmd<number>("INCR", k.count(name));
+  }
+
+  async counts(names: readonly string[]): Promise<Record<string, number>> {
+    const rows = await this.pipeline(names.map((n): Command => ["GET", k.count(n)]));
+    return Object.fromEntries(names.map((n, i) => [n, Number(rows[i] ?? 0)]));
   }
 }

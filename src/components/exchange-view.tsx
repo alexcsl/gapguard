@@ -1,0 +1,192 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { ExchangeSnapshot } from "@/lib/exchange";
+import { countdown, duration, usd, utcDateTime } from "@/lib/web/format";
+import { useNow } from "@/lib/web/use-now";
+import { Panel, Skeleton, buttonClass } from "./ui";
+
+interface ExchangeResponse {
+  snapshot: ExchangeSnapshot | null;
+  usage: Record<string, number> | null;
+  watching: { wallets: number; chats: number };
+}
+
+type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: ExchangeResponse };
+
+function Stat({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface p-4">
+      <p className="text-xs text-muted">{label}</p>
+      <p className={`mt-1 font-mono text-2xl font-semibold ${tone}`}>{value}</p>
+    </div>
+  );
+}
+
+const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "0%");
+
+export function ExchangeView() {
+  const [state, setState] = useState<State>({ status: "loading" });
+  const now = useNow();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/exchange")
+      .then(async (r) => {
+        const body = await r.json();
+        if (!r.ok) throw new Error(body.error ?? "Could not load exchange risk.");
+        return body as ExchangeResponse;
+      })
+      .then((data) => !cancelled && setState({ status: "ready", data }))
+      .catch((e: Error) => !cancelled && setState({ status: "error", message: e.message }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const header = (
+    <div className="space-y-2">
+      <h1 className="text-2xl font-semibold tracking-tight">Phoenix gap exposure</h1>
+      <p className="max-w-2xl text-sm text-muted text-pretty">
+        Every known Phoenix trader&apos;s open positions, checked against the catalysts in the next 7 days. Traders are found from
+        public fills on Solana. Only totals are shown, never wallet addresses.
+      </p>
+    </div>
+  );
+
+  if (state.status !== "ready") {
+    return (
+      <div className="space-y-5 pt-8">
+        {header}
+        {state.status === "loading" ? (
+          <div className="grid gap-2 sm:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-20 w-full" />
+            ))}
+          </div>
+        ) : (
+          <Panel className="p-4 text-sm text-muted">{state.message}</Panel>
+        )}
+      </div>
+    );
+  }
+
+  const { snapshot: snap, usage, watching } = state.data;
+  if (!snap) {
+    return (
+      <div className="space-y-5 pt-8">
+        {header}
+        <Panel className="p-4 text-sm text-muted">The first exchange scan has not finished yet. Check back in a few minutes.</Panel>
+      </div>
+    );
+  }
+  const t = snap.classes.trader;
+  const m = snap.classes.maker;
+  const atRisk = t.levels.danger.notional + t.levels.watch.notional;
+
+  return (
+    <div className="space-y-6 pt-8">
+      {header}
+
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Stat label="Trader positions checked" value={String(t.positions)} />
+        <Stat label="Their open notional" value={usd(t.notional, true)} />
+        <Stat label="Notional at danger" value={usd(t.levels.danger.notional, true)} tone="text-danger" />
+        <Stat label="Danger or watch" value={share(atRisk, t.notional)} tone="text-warn" />
+      </div>
+
+      <Panel className="overflow-hidden">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-semibold">Trader exposure by catalyst</h2>
+          <p className="text-xs text-muted">Positions held into each event, and how many past events of that kind would have reached their liquidation.</p>
+        </div>
+        {snap.catalysts.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-muted">No trader positions face a catalyst in the next 7 days.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-2 font-medium">Catalyst</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Positions</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Notional</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Danger</th>
+                <th scope="col" className="hidden px-4 py-2 text-right font-medium sm:table-cell">Watch</th>
+              </tr>
+            </thead>
+            <tbody>
+              {snap.catalysts.map((c) => (
+                <tr key={c.key} className="border-t border-border align-top">
+                  <td className="px-4 py-2.5">
+                    <span>{c.label}</span>
+                    <span className="block text-xs text-muted">
+                      {utcDateTime(c.startsAt)}
+                      {now !== null && ` · ${countdown(c.startsAt, c.startsAt, now)}`}
+                    </span>
+                    {c.kind !== "earnings" && (
+                      <span className="block max-w-xs truncate text-xs text-faint">
+                        {c.symbols.slice(0, 8).map((s, i) => (
+                          <span key={s}>
+                            {i > 0 && ", "}
+                            <Link href={`/m/${s}`} className="hover:text-fg hover:underline">
+                              {s}
+                            </Link>
+                          </span>
+                        ))}
+                        {c.symbols.length > 8 && ` +${c.symbols.length - 8}`}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono sm:px-4">{c.positions}</td>
+                  <td className="px-3 py-2.5 text-right font-mono sm:px-4">{usd(c.notional, true)}</td>
+                  <td className="px-3 py-2.5 text-right font-mono text-danger sm:px-4">
+                    {c.danger.positions > 0 ? `${c.danger.positions} · ${usd(c.danger.notional, true)}` : "0"}
+                  </td>
+                  <td className="hidden px-4 py-2.5 text-right font-mono text-warn sm:table-cell">
+                    {c.watch.positions > 0 ? `${c.watch.positions} · ${usd(c.watch.notional, true)}` : "0"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Panel className="p-4 text-sm">
+          <h2 className="font-semibold">Market makers, shown separately</h2>
+          <p className="mt-1 text-muted">
+            {m.wallets} wallets with more than 50 positions: {m.positions} positions, {usd(m.notional, true)} notional,{" "}
+            <span className="text-danger">{m.levels.danger.positions} at danger</span>.
+          </p>
+        </Panel>
+        <Panel className="p-4 text-sm">
+          <h2 className="font-semibold">Gapguard usage</h2>
+          <p className="mt-1 text-muted">
+            {watching.wallets} wallets watched on Telegram
+            {usage && (
+              <>
+                , {usage.scans} wallet scans, {usage.fix_simulations} fix simulations, {usage.blink_builds} Blink transactions built
+              </>
+            )}
+            . Counted since Dec 4.
+          </p>
+        </Panel>
+      </div>
+
+      <p className="text-xs text-faint">
+        Snapshot {now !== null ? `${duration(now - Date.parse(snap.generatedAt))} old` : utcDateTime(snap.generatedAt)}, refreshed hourly.{" "}
+        {snap.walletsScanned} of {snap.walletsKnown} known wallets scanned
+        {snap.positionsSkipped > 0 && `, ${snap.positionsSkipped} positions skipped (time limit or missing history)`}.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/#check" className={buttonClass.primary}>
+          Check my positions
+        </Link>
+        <Link href="/board" className={buttonClass.secondary}>
+          Gap board
+        </Link>
+      </div>
+    </div>
+  );
+}

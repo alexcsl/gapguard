@@ -23,6 +23,12 @@ export function SiteHeader() {
             Board
           </Link>
           <Link
+            href="/exchange"
+            className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Exposure
+          </Link>
+          <Link
             href="/replay"
             className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
