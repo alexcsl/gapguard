@@ -15,7 +15,7 @@ export function SiteHeader() {
           </svg>
           Gapguard
         </Link>
-        <nav className="ml-2 flex items-center text-sm text-muted">
+        <nav className="flex items-center text-sm text-muted sm:ml-2">
           <Link
             href="/board"
             className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -30,7 +30,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/replay"
-            className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="hidden h-10 items-center rounded-md px-2 sm:inline-flex hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Replay
           </Link>

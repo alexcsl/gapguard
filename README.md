@@ -32,6 +32,7 @@ At 10x with Phoenix's default maintenance margin, a position is liquidated after
 5. **Before the trade.** The Gap board lists every Phoenix equity and commodity perp with its next earnings, worst past move, and the highest leverage at which no past event would have liquidated a fresh position. Each market page replays every past earnings report and weekend against a side and leverage you pick. No wallet needed, and every page has a share image with the numbers.
 6. **Prediction-market odds.** FOMC and CPI catalysts show Kalshi's implied odds, and flag releases where traders disagree (top outcome under 80%), when a surprise and a gap are more likely.
 7. **Blinks.** Every cut is also a Solana Action (`/api/actions/fix`, discoverable through `/actions.json`), so the fix opens as a Blink and can be signed from Solflare, Phantom or any wallet on any device. The Action refuses to build for any wallet other than the position owner.
+8. **Exchange view.** `/exchange` finds Phoenix traders from public fills (signers of taker transactions, read through Helius) and totals their open notional by upcoming catalyst and risk level, with market makers reported separately. Aggregates only, no wallet addresses. Refreshed hourly.
 
 ![Dashboard](docs/img/dashboard.png)
 

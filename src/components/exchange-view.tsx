@@ -24,6 +24,13 @@ function Stat({ label, value, tone = "" }: { label: string; value: string; tone?
   );
 }
 
+const USAGE_LABELS: [string, string][] = [
+  ["scans", "wallet scans"],
+  ["market_views", "market checks"],
+  ["fix_simulations", "fix simulations"],
+  ["blink_builds", "Blink transactions built"],
+];
+
 const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "0%");
 
 export function ExchangeView() {
@@ -93,7 +100,7 @@ export function ExchangeView() {
         <Stat label="Trader positions checked" value={String(t.positions)} />
         <Stat label="Their open notional" value={usd(t.notional, true)} />
         <Stat label="Notional at danger" value={usd(t.levels.danger.notional, true)} tone="text-danger" />
-        <Stat label="Danger or watch" value={share(atRisk, t.notional)} tone="text-warn" />
+        <Stat label="Share at danger or watch" value={share(atRisk, t.notional)} tone="text-warn" />
       </div>
 
       <Panel className="overflow-hidden">
@@ -108,7 +115,7 @@ export function ExchangeView() {
             <thead className="text-left text-xs text-muted">
               <tr>
                 <th scope="col" className="px-4 py-2 font-medium">Catalyst</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Positions</th>
+                <th scope="col" className="hidden px-4 py-2 text-right font-medium sm:table-cell">Positions</th>
                 <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Notional</th>
                 <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Danger</th>
                 <th scope="col" className="hidden px-4 py-2 text-right font-medium sm:table-cell">Watch</th>
@@ -119,6 +126,7 @@ export function ExchangeView() {
                 <tr key={c.key} className="border-t border-border align-top">
                   <td className="px-4 py-2.5">
                     <span>{c.label}</span>
+                    <span className="block text-xs text-muted sm:hidden">{c.positions} positions</span>
                     <span className="block text-xs text-muted">
                       {utcDateTime(c.startsAt)}
                       {now !== null && ` · ${countdown(c.startsAt, c.startsAt, now)}`}
@@ -137,7 +145,7 @@ export function ExchangeView() {
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right font-mono sm:px-4">{c.positions}</td>
+                  <td className="hidden px-4 py-2.5 text-right font-mono sm:table-cell">{c.positions}</td>
                   <td className="px-3 py-2.5 text-right font-mono sm:px-4">{usd(c.notional, true)}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-danger sm:px-4">
                     {c.danger.positions > 0 ? `${c.danger.positions} · ${usd(c.danger.notional, true)}` : "0"}
@@ -163,12 +171,10 @@ export function ExchangeView() {
         <Panel className="p-4 text-sm">
           <h2 className="font-semibold">Gapguard usage</h2>
           <p className="mt-1 text-muted">
-            {watching.wallets} wallets watched on Telegram
-            {usage && (
-              <>
-                , {usage.scans} wallet scans, {usage.fix_simulations} fix simulations, {usage.blink_builds} Blink transactions built
-              </>
-            )}
+            {[
+              `${watching.wallets} wallets watched on Telegram`,
+              ...USAGE_LABELS.filter(([key]) => (usage?.[key] ?? 0) > 0).map(([key, label]) => `${usage![key]} ${label}`),
+            ].join(", ")}
             . Counted since Dec 4.
           </p>
         </Panel>

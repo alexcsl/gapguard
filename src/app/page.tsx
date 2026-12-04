@@ -56,6 +56,15 @@ export default function Home() {
             </svg>
           </Link>
           <Link
+            href="/exchange"
+            className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
+          >
+            Exchange-wide: how much Phoenix trader notional faces the next catalysts
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
+          <Link
             href={`/w/${EXAMPLE_WALLET}`}
             className={`inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-accent hover:underline ${focusRing}`}
           >
