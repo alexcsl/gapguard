@@ -75,8 +75,10 @@ npm install
 cp .env.example .env.local      # set SOLANA_RPC_URL and TELEGRAM_BOT_TOKEN
 npm run dev                     # web app on http://localhost:3000
 npm run worker                  # Telegram bot and alert loop
-npm test                        # 97 unit and scenario tests
+npm test                        # 112 unit and scenario tests
 ```
+
+Production runs on Vercel only: the bot is a webhook (`/api/telegram`), alert state is in Upstash Redis, and GitHub Actions triggers `/api/cron/alerts` every 10 minutes. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 On Windows PowerShell use `npm.cmd run worker -- --once --dry-run` to pass flags through. `--once` runs a single scan tick, `--dry-run` prints alerts instead of sending them.
 

@@ -29,8 +29,11 @@ Done
 - Fixes served as Solana Actions; alerts carry a "Sign cut in wallet" Blink button.
 - 107 tests passing, typecheck, lint and build clean.
 
+- Repo public at github.com/alexcsl/gapguard; Vercel deploys on push.
+- Bot hosted: Telegram webhook on Vercel, Upstash Redis store, GitHub Actions alert tick every 10 minutes. First hosted tick: 2 wallets, 1 alert, 39s. Local subscriptions migrated.
+- 112 tests passing.
+
 Next
-- Host the Telegram worker so the bot answers while the PC is off (Railway or Fly, or Vercel webhook plus a hosted store).
 - Find retail wallets with equity positions once the Helius RPC key is available.
 - Dec 6: go/no-go on the prediction-market hedge stretch.
 - Demo video on Dec 7.

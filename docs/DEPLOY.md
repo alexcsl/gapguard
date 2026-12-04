@@ -1,23 +1,29 @@
 # Deploy
 
-Two processes: the Next.js web app and the worker (Telegram bot plus alert loop). They share code but not state.
+Production runs entirely on Vercel: https://gapguard-vert.vercel.app. The Telegram bot is a webhook route, alert state lives in Upstash Redis, and a GitHub Actions schedule triggers the alert tick every 10 minutes. The long-running worker (`npm run worker`, SQLite) is kept for local development.
 
-## Web app (Vercel)
+## Vercel project
 
-1. Import the GitHub repo in Vercel. Framework preset: Next.js. No build settings to change.
-2. Environment variables:
-   - `SOLANA_RPC_URL`: Helius mainnet URL (server only, used for fix simulation)
-   - `NEXT_PUBLIC_SOLANA_RPC_URL`: an RPC URL safe to expose to browsers (used by the wallet adapter)
-   - `PHOENIX_API_URL`: `https://perp-api.phoenix.trade`
-   - `FLIGHT_BUILDER_AUTHORITY`: builder wallet public address, once registered
-3. `/api/scan` declares `maxDuration = 300`. On the Hobby plan this needs Fluid Compute (default for new projects). A cold scan of a 100+ position wallet takes about 40s; retail wallets take a few seconds.
-4. After deploy, set `PUBLIC_APP_URL` for the worker to the Vercel URL so Telegram alerts get a "Review fix" button instead of a plain link.
+- Connected to `alexcsl/gapguard`; every push to `main` deploys to production.
+- Upstash for Redis (`gapguard-kv`) is installed from the Vercel Marketplace and injects `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+- Environment variables (production):
+  - `PHOENIX_API_URL`: `https://perp-api.phoenix.trade`
+  - `SOLANA_RPC_URL`, `NEXT_PUBLIC_SOLANA_RPC_URL`: mainnet RPC (swap in Helius when available)
+  - `FLIGHT_BUILDER_AUTHORITY`: builder wallet public address
+  - `PUBLIC_APP_URL`: `https://gapguard-vert.vercel.app`
+  - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`: sensitive
+- `/api/scan`, `/api/telegram` and `/api/cron/alerts` declare `maxDuration = 300` (Fluid Compute).
 
-## Worker (Railway, Fly, or any always-on host)
+## Telegram webhook
 
-- Start command: `npm run worker`
-- Needs a persistent volume for SQLite. Set `DATABASE_PATH` to a path on the volume, for example `/data/gapguard.db`.
-- Environment: `TELEGRAM_BOT_TOKEN`, `PUBLIC_APP_URL`, `PHOENIX_API_URL`, `SOLANA_RPC_URL`.
-- Only one worker instance may poll a bot token at a time. Stop the local worker before starting the hosted one.
+`npx tsx scripts/set-webhook.ts` registers `https://<app>/api/telegram` with the secret token and refreshes the command menu. Telegram calls the route with `X-Telegram-Bot-Api-Secret-Token`; anything else gets 401.
 
-For the demo the worker can also run on a laptop: `npm.cmd run worker`.
+Only one consumer can own the bot. While the webhook is set, the local worker's polling fails. To develop locally, run `npx tsx scripts/set-webhook.ts --delete`, then set the webhook again when done.
+
+## Alert tick
+
+`.github/workflows/alerts.yml` calls `GET /api/cron/alerts` with `Authorization: Bearer $CRON_SECRET` every 10 minutes (repo secret `CRON_SECRET`). GitHub may delay scheduled runs by a few minutes, well inside the default 2-hour alert lead time. Run it on demand with `gh workflow run alerts.yml`.
+
+## Moving local subscriptions
+
+`vercel env pull .env.vercel --environment production`, then `npx tsx scripts/migrate-store.ts` copies watched wallets and lead times from `data/gapguard.db` into Redis.
