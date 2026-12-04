@@ -1,6 +1,6 @@
 import { redisConfigFromEnv, RedisStore } from "@/lib/store/redis";
 
-export const USAGE_COUNTERS = ["scans", "fix_simulations", "blink_builds", "market_views"] as const;
+export const USAGE_COUNTERS = ["scans", "fix_simulations", "blink_builds", "market_views", "autopilot_armed"] as const;
 export type UsageCounter = (typeof USAGE_COUNTERS)[number];
 
 let store: RedisStore | null | undefined;

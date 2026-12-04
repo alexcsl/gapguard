@@ -7,6 +7,7 @@ import type { FixPlan, RiskAssessment } from "@/lib/types";
 import type { FixRequest, FixResponse, WebPositionScan } from "@/lib/web/api-types";
 import { fixTitle, hitCount, pct, shortAddress, units } from "@/lib/web/format";
 import { blinkUrl } from "@/lib/web/actions";
+import { AutopilotCard } from "./autopilot-card";
 import { buttonClass } from "./ui";
 
 type RunState =
@@ -184,6 +185,7 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
   return (
     <div className="space-y-3">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Fixes</h4>
+      {scan.worst.level !== "safe" && <AutopilotCard scan={scan} wallet={wallet} />}
       {scan.fixes.length === 0 ? (
         <p className="text-sm text-muted">
           No single cut or deposit changes the risk level for this catalyst. Closing the position is the remaining option.

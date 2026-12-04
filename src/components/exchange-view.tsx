@@ -29,6 +29,7 @@ const USAGE_LABELS: [string, string][] = [
   ["market_views", "market checks"],
   ["fix_simulations", "fix simulations"],
   ["blink_builds", "Blink transactions built"],
+  ["autopilot_armed", "Autopilot cuts armed"],
 ];
 
 const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "0%");

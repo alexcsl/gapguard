@@ -9,7 +9,7 @@ interface RpcResponse<T> {
   error?: { code: number; message: string };
 }
 
-async function rpcCall<T>(rpcUrl: string, method: string, params: unknown[], fetchImpl: FetchLike): Promise<T> {
+export async function rpcCall<T>(rpcUrl: string, method: string, params: unknown[], fetchImpl: FetchLike): Promise<T> {
   const res = await fetchImpl(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
