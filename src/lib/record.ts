@@ -196,6 +196,8 @@ export interface LevelTally {
   calls: number;
   resolved: number;
   reached: number;
+  /** Reached, and the position was still fully held into the event. */
+  liquidated: number;
   exited: number;
 }
 
@@ -212,7 +214,7 @@ export interface PublicRecord {
 }
 
 const LEVEL_ORDER: Record<RiskLevel, number> = { danger: 0, watch: 1, safe: 2 };
-const emptyTally = (): LevelTally => ({ calls: 0, resolved: 0, reached: 0, exited: 0 });
+const emptyTally = (): LevelTally => ({ calls: 0, resolved: 0, reached: 0, liquidated: 0, exited: 0 });
 
 /** The record as shown publicly: no wallets, no ids, notional rounded. */
 export function toPublic(r: CatalystRecord, now: Date): PublicRecord {
@@ -224,6 +226,7 @@ export function toPublic(r: CatalystRecord, now: Date): PublicRecord {
     if (c.outcome) {
       t.resolved++;
       if (c.outcome.reached) t.reached++;
+      if (c.outcome.reached && !c.exit) t.liquidated++;
     }
   }
   const resolved = r.calls.length > 0 && r.calls.every((c) => c.outcome);

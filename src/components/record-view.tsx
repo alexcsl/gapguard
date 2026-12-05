@@ -50,6 +50,13 @@ function Headline({ e }: { e: PublicRecord }) {
         {w.reached} of {w.resolved} watch
       </span>
       , and <span className="text-safe">{s.reached} of {s.resolved} safe</span> did.
+      {d.reached + w.reached > d.liquidated + w.liquidated && (
+        <span className="text-muted">
+          {" "}
+          {d.reached + w.reached - d.liquidated - w.liquidated} of those flagged positions were cut or closed first, so only{" "}
+          {d.liquidated + w.liquidated} held into the event at full size.
+        </span>
+      )}
     </p>
   );
 }

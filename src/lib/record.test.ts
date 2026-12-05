@@ -119,6 +119,18 @@ describe("prediction record", () => {
     expect(outcome.reached).toBe(false);
   });
 
+  it("counts only positions held into the event as liquidated", () => {
+    const [record] = capture([], [{ wallet: "W1", scans: [scan("AVGO", 5, "danger", [weekend]), scan("NVDA", 5, "danger", [weekend])] }], [
+      { wallet: "W1", positions: [{ subaccountIndex: 0, symbol: "AVGO" }, { subaccountIndex: 0, symbol: "NVDA" }] },
+    ], NOW);
+    const outcome = { resolvedAt: NOW.toISOString(), baseline: 100, worstPrice: 80, adverseMove: -0.2, reached: true };
+    const calls = record.calls.map((c) =>
+      c.symbol === "NVDA" ? { ...c, exit: { kind: "closed" as const, at: NOW.toISOString(), kept: 0 }, outcome } : { ...c, outcome },
+    );
+    const tally = toPublic({ ...record, calls }, new Date("2026-12-08T00:00:00Z")).tally.danger;
+    expect(tally).toMatchObject({ resolved: 2, reached: 2, liquidated: 1, exited: 1 });
+  });
+
   it("returns null without a baseline before the event", () => {
     const [record] = capture([], [{ wallet: "W1", scans: [scan("AVGO", 5, "danger", [weekend])] }], [], NOW);
     expect(resolveCall(record.calls[0], [bar("2026-12-06T00:00:00Z", 100, 101, 99, 100)], new Date("2026-12-08T00:00:00Z"))).toBeNull();
