@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RedisStore } from "@/lib/store/redis";
-import { getLatestBlockhash } from "@/lib/tx/rpc";
+import { getLatestBlockhash, getSignatureStatus } from "@/lib/tx/rpc";
 import {
   cancelNonceTx,
   createNonceTx,
@@ -196,6 +196,23 @@ async function notify(store: RedisStore, wallet: string, text: string): Promise<
 }
 
 const SIZE_TOLERANCE = 0.05;
+const CONFIRM_TIMEOUT_MS = 40_000;
+const CONFIRM_POLL_MS = 2_000;
+
+type Landing = { state: "confirmed" } | { state: "failed"; err: string } | { state: "unconfirmed" };
+
+async function waitForLanding(signature: string): Promise<Landing> {
+  const deadline = Date.now() + CONFIRM_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const s = await getSignatureStatus(SOLANA_RPC_URL, signature);
+      if (s.err) return { state: "failed", err: s.err };
+      if (s.confirmed) return { state: "confirmed" };
+    } catch {}
+    await new Promise((r) => setTimeout(r, CONFIRM_POLL_MS));
+  }
+  return { state: "unconfirmed" };
+}
 
 /** Why the live position no longer matches the one the cut was signed for, or null when it still does. */
 export function sizeChange(atArm: number | undefined, now: number): string | null {
@@ -250,13 +267,25 @@ export async function autopilotTick(store: RedisStore, now = new Date()): Promis
         continue;
       }
       const signature = await sendSigned(SOLANA_RPC_URL, r.signedTx!);
+      const landing = await waitForLanding(signature);
+      const links = `https://solscan.io/tx/${signature}\n${appUrl()}/w/${r.wallet}`;
+      if (landing.state === "failed") {
+        await finish("failed", `The cut reached the chain but failed: ${landing.err.slice(0, 200)}`, signature);
+        await notify(store, r.wallet, `Autopilot's cut of your ${r.symbol} ${r.side} failed on-chain before ${r.catalyst.label}. Check the position now.\n${links}`);
+        continue;
+      }
       sent++;
-      await finish("sent", `Cut ${r.cutPct}% before ${r.catalyst.label}.`, signature);
-      await notify(
-        store,
-        r.wallet,
-        `Autopilot cut your ${r.symbol} ${r.side} by ${r.cutPct}% before ${r.catalyst.label}.\nhttps://solscan.io/tx/${signature}\n${appUrl()}/w/${r.wallet}`,
-      );
+      if (landing.state === "confirmed") {
+        await finish("sent", `Cut ${r.cutPct}% before ${r.catalyst.label}, confirmed on-chain.`, signature);
+        await notify(store, r.wallet, `Autopilot cut your ${r.symbol} ${r.side} by ${r.cutPct}% before ${r.catalyst.label}. Confirmed on-chain.\n${links}`);
+      } else {
+        await finish("sent", `Cut ${r.cutPct}% sent before ${r.catalyst.label}, not confirmed within 40 seconds.`, signature);
+        await notify(
+          store,
+          r.wallet,
+          `Autopilot sent a ${r.cutPct}% cut of your ${r.symbol} ${r.side} before ${r.catalyst.label}, but it was not confirmed within 40 seconds. Check it on Solscan.\n${links}`,
+        );
+      }
     } catch (e) {
       const attempts = (r.attempts ?? 0) + 1;
       const message = (e as Error).message.slice(0, 300);
