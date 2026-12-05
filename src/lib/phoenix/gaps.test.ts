@@ -60,7 +60,7 @@ describe("loadGapStats weekend", () => {
 });
 
 describe("loadGapStats macro", () => {
-  it("measures past 2026 CPI and FOMC windows from Phoenix candles", async () => {
+  it("measures past CPI windows from 5m candles, so the pre-release half hour is not counted", async () => {
     const base = fixtureFetch();
     const cpiStart = Date.parse("2026-11-10T13:30:00Z");
     const mockBars = [
@@ -71,10 +71,17 @@ describe("loadGapStats macro", () => {
       { time: Date.parse("2026-11-10T16:00:00Z"), markOpen: 97.5, markHigh: 98, markLow: 97, markClose: 97.5 },
       { time: Date.parse("2026-11-10T17:00:00Z"), markOpen: 97.5, markHigh: 98, markLow: 97, markClose: 97.5 },
     ];
+    const M = 5 * 60_000;
+    const fineBars = Array.from({ length: 60 }, (_, i) => {
+      const time = cpiStart - 6 * M + i * M;
+      const close = time < cpiStart ? 99 : 97;
+      return { time, markOpen: close, markHigh: close + 0.5, markLow: time === cpiStart ? 96.5 : close - 0.2, markClose: close };
+    });
     const fetchWithMacro: typeof fetch = async (input, init) => {
       const url = String(input);
       if (url.includes("/v1/candles_v2/BTC")) {
-        return new Response(JSON.stringify({ bars: mockBars, page: { hasMore: false } }), {
+        const bars = url.includes("timeframe=5m") ? fineBars : mockBars;
+        return new Response(JSON.stringify({ bars, page: { hasMore: false } }), {
           status: 200,
           headers: { "content-type": "application/json" },
         });
@@ -85,8 +92,8 @@ describe("loadGapStats macro", () => {
     const s = await data.loadGapStats("BTC", "macro");
     const novCpi = s.sampleDetails.find((x) => Date.parse(x.startsAt) === cpiStart);
     expect(novCpi).toBeDefined();
-    expect(novCpi!.source).toBe("phoenix_mark_1h");
-    expect(novCpi!.move).toBeCloseTo(-0.035, 6);
+    expect(novCpi!.source).toBe("phoenix_mark_5m");
+    expect(novCpi!.move).toBeCloseTo(96.5 / 99 - 1, 6);
   });
 });
 
@@ -120,5 +127,16 @@ describe("measureWindow", () => {
     expect(m.move).toBeCloseTo(0.08);
     expect(m.up).toBeCloseTo(0.08);
     expect(m.down).toBeCloseTo(-0.06);
+  });
+
+  it("with 5m bars, starts the window at a half-hour release instead of the hour before it", () => {
+    const M = 5 * 60_000;
+    const start = 10 * H + 30 * 60_000;
+    const preRelease = Array.from({ length: 6 }, (_, i) => bar(start - (6 - i) * M, 103, 97, i === 5 ? 100 : 98));
+    const after = Array.from({ length: 54 }, (_, i) => bar(start + i * M, 101, 99, 100));
+    const m = measureWindow([...preRelease, ...after], { start, end: start + 30 * M }, M)!;
+    expect(m.up).toBeCloseTo(0.01);
+    expect(m.down).toBeCloseTo(-0.01);
+    expect(m.complete).toBe(true);
   });
 });

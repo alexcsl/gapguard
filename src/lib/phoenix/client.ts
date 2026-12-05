@@ -173,6 +173,15 @@ export class PhoenixHttp {
     });
   }
 
+  /** 5m bars for one short range, used where an event starts inside an hour. */
+  fiveMinuteBars(symbol: string, fromMs: number, toMs: number): Promise<CandleBar[]> {
+    return this.cache.get(`candles5m:${symbol}:${fromMs}:${toMs}`, TTL_LONG, async () => {
+      const url = `${this.apiUrl}/v1/candles_v2/${encodeURIComponent(symbol)}?timeframe=5m&from=${fromMs}&to=${toMs}&limit=1000`;
+      const page = await this.json<CandlesPage>(url);
+      return [...(page.bars ?? [])].sort((x, y) => x.time - y.time);
+    });
+  }
+
   nasdaq<T>(path: string): Promise<T> {
     return this.cache.get(`nasdaq:${path}`, TTL_LONG, () =>
       this.json<T>(`${NASDAQ_API_URL}${path}`, { headers: { "User-Agent": BROWSER_UA, Accept: "application/json" } }),

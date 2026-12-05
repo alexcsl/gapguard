@@ -6,7 +6,7 @@ import { HOUR, iso } from "./time";
 export const POST_WINDOW_MS = 2 * HOUR;
 const MAX_BASELINE_AGE_MS = 6 * HOUR;
 
-export type GapSampleSource = "phoenix_mark_1h" | "nasdaq_daily_close_to_open";
+export type GapSampleSource = "phoenix_mark_1h" | "phoenix_mark_5m" | "nasdaq_daily_close_to_open";
 
 export interface GapSample {
   startsAt: string;
@@ -32,6 +32,7 @@ export interface DetailedGapStats extends GapStats {
 export function measureWindow(
   bars: CandleBar[],
   w: Window,
+  barMs = HOUR,
 ): { move: number; up: number; down: number; complete: boolean } | null {
   const tailEnd = w.end + POST_WINDOW_MS;
   let baseline: CandleBar | undefined;
@@ -39,7 +40,7 @@ export function measureWindow(
   let lo = Infinity;
   let lastInside = -Infinity;
   for (const b of bars) {
-    if (b.time + HOUR <= w.start) {
+    if (b.time + barMs <= w.start) {
       baseline = b;
     } else if (b.time < tailEnd) {
       hi = Math.max(hi, b.markHigh);
@@ -47,16 +48,16 @@ export function measureWindow(
       lastInside = b.time;
     }
   }
-  if (!baseline || baseline.time + HOUR < w.start - MAX_BASELINE_AGE_MS || lastInside === -Infinity) return null;
+  if (!baseline || baseline.time + barMs < w.start - MAX_BASELINE_AGE_MS || lastInside === -Infinity) return null;
   const base = baseline.markClose;
   if (!(base > 0)) return null;
   const up = hi / base - 1;
   const down = lo / base - 1;
-  return { move: Math.abs(up) >= Math.abs(down) ? up : down, up, down, complete: lastInside + HOUR >= tailEnd };
+  return { move: Math.abs(up) >= Math.abs(down) ? up : down, up, down, complete: lastInside + barMs >= tailEnd };
 }
 
-export function phoenixSample(bars: CandleBar[], w: Window): GapSample | null {
-  const m = measureWindow(bars, w);
+export function phoenixSample(bars: CandleBar[], w: Window, barMs = HOUR): GapSample | null {
+  const m = measureWindow(bars, w, barMs);
   return m
     ? {
         startsAt: iso(w.start),
@@ -64,7 +65,7 @@ export function phoenixSample(bars: CandleBar[], w: Window): GapSample | null {
         move: m.move,
         up: m.up,
         down: m.down,
-        source: "phoenix_mark_1h",
+        source: barMs === HOUR ? "phoenix_mark_1h" : "phoenix_mark_5m",
         complete: m.complete,
       }
     : null;

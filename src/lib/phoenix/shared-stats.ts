@@ -8,7 +8,7 @@ export interface StatsKv {
 }
 
 /** Bump when the DetailedGapStats shape changes so old entries are ignored. */
-const VERSION = "v2";
+const VERSION = "v3";
 export const SHARED_STATS_TTL_SECONDS = 3 * 3600;
 const LOCAL_TTL_MS = 10 * 60_000;
 
