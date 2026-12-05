@@ -87,6 +87,17 @@ describe("reduce order params", () => {
     expect(packet.priceInTicks).toBeNull();
     expect(packet.orderFlags).toBe(OrderFlags.ReduceOnly);
   });
+
+  it("limits the fill to the liquidation price when it is on the right side of the mark", () => {
+    const m = market("ORCL");
+    const long = reduceOrderPacket(position({ size: 30, liquidationPrice: 98.2 }), plan({ sizeDelta: -1.5 }), m).packet;
+    expect(long.priceInTicks).not.toBeNull();
+    const ticks = Number(long.priceInTicks);
+    const short = reduceOrderPacket(position({ size: -30, liquidationPrice: 118.7 }), plan({ sizeDelta: 1.5 }), m).packet;
+    expect(Number(short.priceInTicks)).toBeGreaterThan(ticks);
+    const upsideDown = reduceOrderPacket(position({ size: 30, liquidationPrice: 120 }), plan({ sizeDelta: -1.5 }), m).packet;
+    expect(upsideDown.priceInTicks).toBeNull();
+  });
 });
 
 describe("add collateral", () => {

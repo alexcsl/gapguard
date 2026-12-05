@@ -55,6 +55,14 @@ export function lotsToBaseUnits(lots: bigint, market: MarketLotParams): string {
   return market.baseLotsDecimals === 0 ? (lots / scale).toString() : `${lots / scale}.${frac}`;
 }
 
+/** Never fill past the liquidation price: a fill beyond it is worse than the liquidation the cut is meant to avoid. */
+export function reducePriceLimit(position: Position): string | null {
+  const liq = position.liquidationPrice;
+  if (liq === null || !(liq >= 0.01)) return null;
+  if (position.size > 0 ? liq >= position.markPrice : liq <= position.markPrice) return null;
+  return liq.toFixed(4);
+}
+
 export function reduceOrderPacket(
   position: Position,
   plan: FixPlan,
@@ -62,7 +70,12 @@ export function reduceOrderPacket(
 ): { packet: ImmediateOrCancelOrderPacket; closesPosition: boolean } {
   const order = reduceOrderParams(position, plan, market);
   const packet = buildMarketOrderPacketFromMarketParams(
-    { side: order.side, baseUnits: lotsToBaseUnits(order.numBaseLots, market), orderFlags: order.orderFlags },
+    {
+      side: order.side,
+      baseUnits: lotsToBaseUnits(order.numBaseLots, market),
+      priceLimitUsd: reducePriceLimit(position),
+      orderFlags: order.orderFlags,
+    },
     market,
   );
   return { packet, closesPosition: order.closesPosition };
