@@ -12,6 +12,9 @@ export interface GapSample {
   startsAt: string;
   endsAt: string;
   move: number;
+  /** Largest rise and largest fall inside the window. Both are kept so each side is scored on its own adverse move. */
+  up: number;
+  down: number;
   source: GapSampleSource;
   /** false when Phoenix candles do not cover the whole window plus the 2h tail */
   complete: boolean;
@@ -26,7 +29,10 @@ export interface DetailedGapStats extends GapStats {
  * Signed fractional move from the last mark before the window to the most extreme mark inside
  * [start, end + 2h). Both directions are measured; the one with the larger absolute value is returned.
  */
-export function measureWindow(bars: CandleBar[], w: Window): { move: number; complete: boolean } | null {
+export function measureWindow(
+  bars: CandleBar[],
+  w: Window,
+): { move: number; up: number; down: number; complete: boolean } | null {
   const tailEnd = w.end + POST_WINDOW_MS;
   let baseline: CandleBar | undefined;
   let hi = -Infinity;
@@ -46,13 +52,21 @@ export function measureWindow(bars: CandleBar[], w: Window): { move: number; com
   if (!(base > 0)) return null;
   const up = hi / base - 1;
   const down = lo / base - 1;
-  return { move: Math.abs(up) >= Math.abs(down) ? up : down, complete: lastInside + HOUR >= tailEnd };
+  return { move: Math.abs(up) >= Math.abs(down) ? up : down, up, down, complete: lastInside + HOUR >= tailEnd };
 }
 
 export function phoenixSample(bars: CandleBar[], w: Window): GapSample | null {
   const m = measureWindow(bars, w);
   return m
-    ? { startsAt: iso(w.start), endsAt: iso(w.end), move: m.move, source: "phoenix_mark_1h", complete: m.complete }
+    ? {
+        startsAt: iso(w.start),
+        endsAt: iso(w.end),
+        move: m.move,
+        up: m.up,
+        down: m.down,
+        source: "phoenix_mark_1h",
+        complete: m.complete,
+      }
     : null;
 }
 
@@ -72,6 +86,8 @@ export function summarize(symbol: string, kind: CatalystKind, samples: GapSample
     kind,
     samples: ordered.length,
     moves: ordered.map((s) => s.move),
+    ups: ordered.map((s) => s.up),
+    downs: ordered.map((s) => s.down),
     p50: quantile(abs, 0.5),
     p90: quantile(abs, 0.9),
     max: abs.length ? abs[abs.length - 1] : 0,

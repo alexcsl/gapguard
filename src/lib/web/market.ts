@@ -1,5 +1,6 @@
 import { assetClassOf, maxLeverageOf } from "@/lib/phoenix/positions";
 import type { MarketConfig } from "@/lib/phoenix/client";
+import { adverseMoves } from "@/lib/risk/assess";
 import { maintenanceFraction, maxSurvivingLeverage } from "@/lib/risk/leverage";
 import type { AssetClass, Catalyst } from "@/lib/types";
 import { HttpError, phoenixData, phoenixHttp } from "./server";
@@ -10,6 +11,9 @@ const CATALYST_HORIZON_DAYS = 30;
 export interface PastMove {
   startsAt: string;
   move: number;
+  /** Largest rise and fall in the window; absent in older cached payloads. */
+  up?: number;
+  down?: number;
   source: string;
 }
 
@@ -83,18 +87,17 @@ export async function marketRisk(symbol: string): Promise<MarketRisk> {
     ...kinds.map((k) => phoenixData().loadGapStats(info.symbol, k)),
   ]);
   const events = stats.map((s, i): EventRisk => {
-    const raw = s.moves;
     return {
       kind: kinds[i],
       samples: s.samples,
       moves: s.sampleDetails
-        .map((d) => ({ startsAt: d.startsAt, move: d.move, source: d.source }))
+        .map((d) => ({ startsAt: d.startsAt, move: d.move, up: d.up, down: d.down, source: d.source }))
         .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
       p50: s.p50,
       p90: s.p90,
       max: s.max,
-      safeLong: maxSurvivingLeverage(raw, 1, info.maintenance, info.maxLeverage),
-      safeShort: maxSurvivingLeverage(raw, -1, info.maintenance, info.maxLeverage),
+      safeLong: maxSurvivingLeverage(adverseMoves(s, 1), 1, info.maintenance, info.maxLeverage),
+      safeShort: maxSurvivingLeverage(adverseMoves(s, -1), -1, info.maintenance, info.maxLeverage),
     };
   });
   return { ...info, generatedAt: new Date().toISOString(), catalysts, events };

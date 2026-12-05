@@ -11,7 +11,7 @@ import {
   type EarningsTime,
 } from "./catalysts";
 import { DEFAULT_API_URL, PhoenixHttp, type FetchFn, type MarketConfig } from "./client";
-import { phoenixSample, summarize, type DetailedGapStats, type GapSample } from "./gaps";
+import { POST_WINDOW_MS, phoenixSample, summarize, type DetailedGapStats, type GapSample } from "./gaps";
 import { MACRO_EVENTS } from "./macro";
 import { dailyEarningsGap, nasdaqDailyBars, nasdaqPastEarningsDates } from "./nasdaq";
 import { assetClassOf, mapTraderState } from "./positions";
@@ -76,7 +76,7 @@ export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataCli
     const bars = await http.hourlyHistory(market.symbol, nowMs);
     if (bars.length === 0) return [];
     return closedWindows(cal, bars[0].time, nowMs)
-      .filter((w) => w.start < nowMs)
+      .filter((w) => w.end + POST_WINDOW_MS <= nowMs)
       .map((w) => phoenixSample(bars, w))
       .filter((s): s is GapSample => s !== null);
   }
@@ -114,7 +114,7 @@ export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataCli
     const samples: GapSample[] = [];
     for (const e of events) {
       const w = earningsWindow(cal, e.date, e.time);
-      if (w.start >= nowMs) continue;
+      if (w.end + POST_WINDOW_MS > nowMs) continue;
       const note = `${e.date} ${e.time ?? "time unknown"} via ${e.origin}`;
       const fromPhoenix = phoenixSample(bars, w);
       if (fromPhoenix) {
@@ -127,6 +127,8 @@ export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataCli
           startsAt: iso(w.start),
           endsAt: iso(w.end),
           move: gap,
+          up: Math.max(gap, 0),
+          down: Math.min(gap, 0),
           source: "nasdaq_daily_close_to_open",
           complete: true,
           note,
@@ -144,7 +146,7 @@ export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataCli
     for (const e of MACRO_EVENTS) {
       if (!e.appliesTo.includes(assetClass)) continue;
       const w = macroWindow(e);
-      if (w.start >= nowMs) continue;
+      if (w.end + POST_WINDOW_MS > nowMs) continue;
       const sample = phoenixSample(bars, w);
       if (sample) samples.push({ ...sample, note: e.label });
     }

@@ -42,10 +42,23 @@ export function countHits(moves: number[], size: number, distance: number | null
   return moves.filter((m) => isAdverse(m, size) && Math.abs(m) >= distance - EPSILON).length;
 }
 
+/**
+ * The move each past event made against this side: the deepest fall for a long, the highest rise for a short.
+ * Falls back to the dominant move for stats recorded before both sides were kept.
+ */
+export function adverseMoves(stats: Pick<GapStats, "moves" | "ups" | "downs">, size: number): number[] {
+  const side = size > 0 ? stats.downs : stats.ups;
+  return side && side.length === stats.moves.length ? side : stats.moves;
+}
+
+export function sideHits(stats: GapStats, size: number, distance: number | null): number {
+  return countHits(adverseMoves(stats, size), size, distance);
+}
+
 export function hitRate(stats: GapStats, size: number, distance: number | null): number | null {
   if (stats.samples < MIN_SAMPLES_FOR_HIT_RATE || stats.moves.length === 0) return null;
   if (distance === null) return 0;
-  return countHits(stats.moves, size, distance) / stats.moves.length;
+  return sideHits(stats, size, distance) / stats.moves.length;
 }
 
 export function generalBound(p: Position, c: Catalyst): GeneralBound {
@@ -95,7 +108,7 @@ function catalystReason(c: Catalyst): string {
 export function historyReason(stats: GapStats, size: number, distance: number | null, bound: GeneralBound): string {
   const n = stats.moves.length;
   if (stats.samples >= MIN_SAMPLES_FOR_HIT_RATE && n > 0) {
-    const hits = countHits(stats.moves, size, distance);
+    const hits = sideHits(stats, size, distance);
     if (hits === 0 && distance !== null) {
       const absHits = stats.moves.filter((m) => Math.abs(m) >= distance - EPSILON).length;
       if (absHits > 0) {

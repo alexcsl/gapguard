@@ -31,6 +31,9 @@ export interface GapStats {
   kind: CatalystKind;
   samples: number;
   moves: number[];
+  /** Per-sample largest rise and largest fall, aligned with `moves`. A long is hurt by `downs`, a short by `ups`. */
+  ups?: number[];
+  downs?: number[];
   p50: number;
   p90: number;
   max: number;

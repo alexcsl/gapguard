@@ -59,6 +59,13 @@ describe("hitRate", () => {
   it("counts a move exactly at the threshold as a hit", () => {
     expect(hitRate(stats([-0.1, 0.02, 0.03]), 10, 0.1)).toBeCloseTo(1 / 3, 12);
   });
+
+  it("scores a long on each event's fall even when the rise was larger", () => {
+    const s = stats([0.08, 0.02, 0.03], { ups: [0.08, 0.02, 0.03], downs: [-0.06, -0.01, 0] });
+    expect(hitRate(s, 10, 0.05)).toBeCloseTo(1 / 3, 12);
+    expect(hitRate(s, -10, 0.05)).toBeCloseTo(1 / 3, 12);
+    expect(hitRate(s, -10, 0.09)).toBe(0);
+  });
 });
 
 describe("assessRisk", () => {

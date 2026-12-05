@@ -1,6 +1,6 @@
 import type { PhoenixDataClient } from "../phoenix";
 import { assetClassOf, maxLeverageOf } from "../phoenix/positions";
-import { pct } from "../risk/assess";
+import { adverseMoves, pct } from "../risk/assess";
 import { distanceAtLeverage, hitsAtLeverage, maintenanceFraction, maxSurvivingLeverage, type Side } from "../risk/leverage";
 import { MIN_SAMPLES_FOR_HIT_RATE, type CatalystKind } from "../types";
 import { escapeHtml, formatWhen } from "./format";
@@ -56,8 +56,8 @@ export async function runCheck(data: PhoenixDataClient, req: CheckRequest, appUr
       lines.push(`No past ${NOUN[kind]} on record.`);
       continue;
     }
-    const hits = hitsAtLeverage(stats.moves, lev, req.side, m);
-    const safe = maxSurvivingLeverage(stats.moves, req.side, m, maxLev);
+    const hits = hitsAtLeverage(adverseMoves(stats, req.side), lev, req.side, m);
+    const safe = maxSurvivingLeverage(adverseMoves(stats, req.side), req.side, m, maxLev);
     const thin = n < MIN_SAMPLES_FOR_HIT_RATE ? " (few events, rough guide)" : "";
     lines.push(`${hits} of ${n} past ${NOUN[kind]} would have liquidated it. None would have at ${safe}x or less${thin}.`);
   }

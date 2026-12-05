@@ -1,7 +1,12 @@
 import { distanceAtLeverage, hitsAtLeverage, type Side } from "../risk/leverage";
 import { levelRank } from "../scan";
 import type { Catalyst, RiskLevel } from "../types";
-import type { EventRisk, MarketRisk } from "./market";
+import type { EventRisk, MarketRisk, PastMove } from "./market";
+
+/** The move against this side: the deepest fall for a long, the highest rise for a short. */
+function adverseMove(m: PastMove, side: Side): number {
+  return (side > 0 ? m.down : m.up) ?? m.move;
+}
 
 export interface PreTradeEventSummary {
   kind: EventRisk["kind"];
@@ -45,7 +50,7 @@ export function evaluatePreTradeRisk(
 ): PreTradeRiskResult {
   const distanceToLiq = distanceAtLeverage(leverage, side, market.maintenance);
   const events: PreTradeEventSummary[] = market.events.map((ev) => {
-    const raw = ev.moves.map((m) => m.move);
+    const raw = ev.moves.map((m) => adverseMove(m, side));
     const hits = hitsAtLeverage(raw, leverage, side, market.maintenance);
     const n = raw.length;
     return {

@@ -1,5 +1,5 @@
 import type { FixPlan, RiskAssessment } from "../types";
-import { classify, countHits, generalBound, hitRate, largestMove, pct } from "./assess";
+import { classify, generalBound, hitRate, largestMove, pct, sideHits } from "./assess";
 import { collateralForDistance, projectDistance } from "./liquidation";
 
 export const REDUCE_FRACTIONS = [0.25, 0.5, 0.75];
@@ -12,7 +12,7 @@ function outcome(a: RiskAssessment, newSize: number, newDistance: number | null)
     : `liquidation moves from ${from} to ${pct(newDistance)} away`;
   const n = a.stats.moves.length;
   if (a.historicalHitRate === null || n === 0) return move;
-  return `${move}, ${countHits(a.stats.moves, newSize, newDistance)} of ${n} past moves reach it`;
+  return `${move}, ${sideHits(a.stats, newSize, newDistance)} of ${n} past moves reach it`;
 }
 
 export function fixPlans(a: RiskAssessment): FixPlan[] {

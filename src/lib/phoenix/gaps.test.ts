@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureFetch } from "./fixtureFetch";
-import { summarize, type GapSample } from "./gaps";
+import { measureWindow, summarize, type GapSample } from "./gaps";
 import { createPhoenixData } from "./index";
 
 const now = () => Date.parse("2026-12-04T00:00:00Z");
@@ -96,6 +96,8 @@ describe("summarize", () => {
       startsAt: `2026-0${i + 1}-01T00:00:00.000Z`,
       endsAt: `2026-0${i + 1}-02T00:00:00.000Z`,
       move,
+      up: Math.max(move, 0),
+      down: Math.min(move, 0),
       source: "phoenix_mark_1h",
       complete: true,
     });
@@ -104,5 +106,19 @@ describe("summarize", () => {
     expect(s.p50).toBeCloseTo(0.04, 9);
     expect(s.p90).toBeCloseTo(0.08, 9);
     expect(s.max).toBeCloseTo(0.1, 9);
+  });
+});
+
+describe("measureWindow", () => {
+  const H = 3_600_000;
+  const bar = (time: number, high: number, low: number, close: number) => ({ time, markOpen: close, markHigh: high, markLow: low, markClose: close });
+
+  it("keeps both the rise and the fall so each side is scored on its own adverse move", () => {
+    const start = 10 * H;
+    const bars = [bar(start - H, 100, 100, 100), bar(start, 108, 99, 104), bar(start + H, 105, 94, 97), bar(start + 2 * H, 98, 96, 97)];
+    const m = measureWindow(bars, { start, end: start + H })!;
+    expect(m.move).toBeCloseTo(0.08);
+    expect(m.up).toBeCloseTo(0.08);
+    expect(m.down).toBeCloseTo(-0.06);
   });
 });
