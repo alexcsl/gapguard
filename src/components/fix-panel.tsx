@@ -1,8 +1,9 @@
 "use client";
 
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { macroHedgeEstimate, oddsForCatalyst, type MacroHedgeEstimate } from "@/lib/kalshi";
+import type { SurpriseEvidence } from "@/lib/kalshi-history";
 import type { FixPlan, RiskAssessment } from "@/lib/types";
 import type { FixRequest, FixResponse, WebPositionScan } from "@/lib/web/api-types";
 import { fixTitle, hitCount, pct, shortAddress, units, usd } from "@/lib/web/format";
@@ -38,8 +39,46 @@ const PAYS_TEXT: Record<MacroHedgeEstimate["pays"], string> = {
   cool: "CPI prints cooler than the market expects",
 };
 
-function MacroHedgeCard({ hedge }: { hedge: MacroHedgeEstimate }) {
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
+
+function useSurpriseEvidence(symbol: string, topic: MacroHedgeEstimate["topic"], side: 1 | -1): SurpriseEvidence | null {
+  const [evidence, setEvidence] = useState<SurpriseEvidence | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/macro-evidence?symbol=${encodeURIComponent(symbol)}&topic=${topic}&side=${side}`)
+      .then((r) => (r.ok ? (r.json() as Promise<SurpriseEvidence>) : null))
+      .then((e) => !cancelled && setEvidence(e))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [symbol, topic, side]);
+  return evidence;
+}
+
+function evidenceText(e: SurpriseEvidence, symbol: string): string | null {
+  const noun = e.topic === "FOMC" ? "Fed decisions" : "CPI prints";
+  const word = e.pays;
+  const inline =
+    e.inline.length > 0
+      ? `${e.inline.length} came in as Kalshi priced them, and ${symbol} still moved a median ${pct(median(e.inline))} against this side (worst ${pct(Math.max(...e.inline))})`
+      : null;
+  if (e.surprise.length > 0) {
+    const surprised = `${e.surprise.length} surprised ${word}, moving ${symbol} a median ${pct(median(e.surprise))} against this side`;
+    return `Past ${noun} on Phoenix: ${surprised}${inline ? `; ${inline}` : ""}.`;
+  }
+  if (!inline) return null;
+  return `Past ${noun} on Phoenix: none surprised ${word}. ${inline[0].toUpperCase()}${inline.slice(1)}, which this hedge would not have paid on.`;
+}
+
+function MacroHedgeCard({ hedge, symbol, side }: { hedge: MacroHedgeEstimate; symbol: string; side: 1 | -1 }) {
   const basket = hedge.contractLabel.includes(" or ");
+  const evidence = useSurpriseEvidence(symbol, hedge.topic, side);
+  const evidenceLine = evidence ? evidenceText(evidence, symbol) : null;
   return (
     <div className="space-y-2 rounded-lg border border-border bg-bg p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -62,6 +101,7 @@ function MacroHedgeCard({ hedge }: { hedge: MacroHedgeEstimate }) {
           <dd className="font-mono text-danger">-${hedge.estimatedCostUsd.toFixed(2)}, gap risk remains</dd>
         </div>
       </dl>
+      {evidenceLine && <p className="text-xs text-muted">{evidenceLine}</p>}
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <a href={hedge.url} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
           View market on Kalshi
@@ -282,7 +322,7 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
           )}
         </>
       )}
-      {hedge && <MacroHedgeCard hedge={hedge} />}
+      {hedge && <MacroHedgeCard hedge={hedge} symbol={scan.position.symbol} side={scan.position.size >= 0 ? 1 : -1} />}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <a
           href={blinkUrl(origin, wallet, scan.position.symbol, scan.position.subaccountIndex)}

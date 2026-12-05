@@ -25,7 +25,7 @@ interface Singletons {
 
 const store = globalThis as unknown as { __gapguard?: Singletons };
 
-function sharedKv(): RedisStore | null {
+export function sharedKv(): RedisStore | null {
   const cfg = redisConfigFromEnv();
   return cfg ? new RedisStore(cfg) : null;
 }
