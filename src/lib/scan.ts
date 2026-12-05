@@ -37,11 +37,11 @@ export async function scanPositions(
   const scans: PositionScan[] = [];
   for (const position of positions) {
     const catalysts = await data.loadCatalysts(position.symbol, horizonDays, opts.now);
-    const assessments: RiskAssessment[] = [];
-    for (const catalyst of catalysts) {
-      const stats = await data.loadGapStats(position.symbol, catalyst.kind);
-      assessments.push(riskEngine.assessRisk(position, catalyst, stats));
-    }
+    const kinds = [...new Set(catalysts.map((c) => c.kind))];
+    const stats = new Map(
+      await Promise.all(kinds.map(async (kind) => [kind, await data.loadGapStats(position.symbol, kind)] as const)),
+    );
+    const assessments: RiskAssessment[] = catalysts.map((c) => riskEngine.assessRisk(position, c, stats.get(c.kind)!));
     const worst = assessments.length ? assessments.reduce(worse) : null;
     scans.push({ position, assessments, worst, fixes: worst ? riskEngine.fixPlans(worst) : [] });
   }
