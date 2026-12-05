@@ -42,6 +42,7 @@ export function MoveChart({ moves, distance, side, label }: Props) {
         const shown = hit ? adverse : m.move;
         const top = Math.min(y(0), y(shown));
         const date = new Date(m.startsAt);
+        const nasdaq = m.source === "nasdaq_daily_close_to_open";
         return (
           <g key={m.startsAt}>
             <rect
@@ -50,9 +51,9 @@ export function MoveChart({ moves, distance, side, label }: Props) {
               width={barW}
               height={Math.max(1, Math.abs(y(shown) - y(0)))}
               rx="2"
-              className={hit ? "fill-danger" : shown * side < 0 ? "fill-warn/60" : "fill-safe/50"}
+              className={`${hit ? "fill-danger" : shown * side < 0 ? "fill-warn/60" : "fill-safe/50"}${nasdaq ? " opacity-50" : ""}`}
             >
-              <title>{`${date.toISOString().slice(0, 10)}: ${signedPct(shown)}${hit ? ", reached liquidation" : ""}`}</title>
+              <title>{`${date.toISOString().slice(0, 10)}: ${signedPct(shown)}${hit ? ", reached liquidation" : ""}${nasdaq ? " (Nasdaq daily close-to-open)" : ""}`}</title>
             </rect>
             {i % labelEvery === 0 && (
               <text x={x + barW / 2} y={H - 6} textAnchor="middle" className="fill-faint text-[10px]">
