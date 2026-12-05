@@ -57,7 +57,7 @@ export function ExchangeView() {
     <div className="space-y-2">
       <h1 className="text-2xl font-semibold tracking-tight">Phoenix gap exposure</h1>
       <p className="max-w-2xl text-sm text-muted text-pretty">
-        Every known Phoenix trader&apos;s open positions, checked against the catalysts in the next 7 days. Traders are found from
+        Open positions of the Phoenix traders scanned in this snapshot, checked against the catalysts in the next 7 days. Traders are found from
         public fills on Solana. Only totals are shown, never wallet addresses.
       </p>
     </div>

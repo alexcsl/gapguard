@@ -43,13 +43,14 @@ export default function Home() {
       <section className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-start">
         <div className="space-y-6">
           <div className="space-y-4">
-            <p className="text-sm font-medium text-accent">Gap protection for Phoenix perps</p>
+            <p className="text-sm font-medium text-accent">Gap protection for Phoenix perps, priced with Kalshi odds</p>
             <h1 className="text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl">
               A stop-loss can&apos;t catch a gap. Gapguard cuts your position before the gap opens.
             </h1>
             <p className="max-w-xl text-base text-muted text-pretty">
-              Phoenix stock perps trade around the clock, but earnings and the Monday reopen arrive as one jump that skips past stops and
-              liquidation prices. Paste your wallet to see which positions the next gap could take out, and fix them now or on Autopilot.
+              Phoenix stock perps trade around the clock, but earnings, Fed decisions, CPI prints and the Monday reopen arrive as one jump
+              that skips past stops and liquidation prices. Gapguard scores each position against that asset&apos;s own past gaps and live
+              Kalshi odds, then fixes it now or on Autopilot.
             </p>
           </div>
           <Panel className="scroll-mt-20 p-4 sm:p-5" id="check">
@@ -60,11 +61,11 @@ export default function Home() {
               href={`/w/${TRADER_WALLET}`}
               className={`inline-flex h-10 items-center gap-2 rounded-lg font-medium text-accent hover:underline ${focusRing}`}
             >
-              No Phoenix wallet? Try a live trader (8 equity &amp; commodity positions)
+              No Phoenix wallet? Try a live equity &amp; commodity trader
               {arrow}
             </Link>
             <Link href={`/w/${MAKER_WALLET}`} className={`text-xs text-muted hover:text-fg hover:underline ${focusRing}`}>
-              or a 112-position market maker
+              or a large market maker
             </Link>
           </div>
         </div>

@@ -52,6 +52,16 @@ function MacroHedgeCard({ hedge }: { hedge: MacroHedgeEstimate }) {
         {basket ? " (each)" : ""} for ~${hedge.estimatedCostUsd.toFixed(2)}. It pays ~{usd(hedge.lossCoveredUsd)}, about this
         position&apos;s loss at liquidation, if {PAYS_TEXT[hedge.pays]}, the surprise that hurts this side.
       </p>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt className="text-xs text-muted">If it surprises (Kalshi: ~{Math.round(hedge.price * 100)}% chance)</dt>
+          <dd className="font-mono text-safe">+{usd(hedge.lossCoveredUsd)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">If it prints in line</dt>
+          <dd className="font-mono text-danger">-${hedge.estimatedCostUsd.toFixed(2)}, gap risk remains</dd>
+        </div>
+      </dl>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <a href={hedge.url} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
           View market on Kalshi
