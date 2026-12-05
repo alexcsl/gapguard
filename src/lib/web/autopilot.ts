@@ -32,6 +32,8 @@ interface ArmedRecord extends AutopilotOrder {
   nonce: string;
   signedTx: string | null;
   attempts?: number;
+  /** Signed position size when the cut was signed; the cut is in fixed lots, so it only fits that size. */
+  sizeAtArm?: number;
 }
 
 interface Pending {
@@ -40,6 +42,7 @@ interface Pending {
   nonceAddress: string;
   nonce: string;
   order: AutopilotOrder;
+  sizeAtArm: number;
 }
 
 const recordKey = (wallet: string, symbol: string, sub: number) => `${wallet}|${symbol}|${sub}`;
@@ -127,7 +130,7 @@ export async function prepare(store: RedisStore, req: AutopilotRequest, now = ne
     updatedAt: at,
   };
   const armId = randomUUID();
-  const pending: Pending = { wallet: req.wallet, unsigned, nonceAddress: address.toBase58(), nonce: state.nonce, order };
+  const pending: Pending = { wallet: req.wallet, unsigned, nonceAddress: address.toBase58(), nonce: state.nonce, order, sizeAtArm: position.size };
   await store.cmd("SET", `gg:json:${doc(`pending:${armId}`)}`, JSON.stringify(pending), "EX", PENDING_TTL_SECONDS);
   return { step: "sign", armId, tx: unsigned, order, unitsConsumed: sim.unitsConsumed };
 }
@@ -141,7 +144,7 @@ export async function arm(store: RedisStore, armId: string, signedTx: string): P
     throw new HttpError(400, "The signed transaction does not match the one Gapguard built.", "signature_mismatch");
   }
   const key = recordKey(pending.wallet, pending.order.symbol, pending.order.sub);
-  const record: ArmedRecord = { ...pending.order, wallet: pending.wallet, nonceAddress: pending.nonceAddress, nonce: pending.nonce, signedTx };
+  const record: ArmedRecord = { ...pending.order, wallet: pending.wallet, nonceAddress: pending.nonceAddress, nonce: pending.nonce, signedTx, sizeAtArm: pending.sizeAtArm };
   await store.pipeline([
     ["SET", `gg:json:${doc(key)}`, JSON.stringify(record)],
     ["DEL", `gg:json:${doc(`pending:${armId}`)}`],
@@ -192,6 +195,18 @@ async function notify(store: RedisStore, wallet: string, text: string): Promise<
   }
 }
 
+const SIZE_TOLERANCE = 0.05;
+
+/** Why the live position no longer matches the one the cut was signed for, or null when it still does. */
+export function sizeChange(atArm: number | undefined, now: number): string | null {
+  if (atArm === undefined || atArm === 0) return null;
+  if (Math.sign(now) !== Math.sign(atArm)) return "The position flipped side";
+  if (Math.abs(Math.abs(now) - Math.abs(atArm)) > SIZE_TOLERANCE * Math.abs(atArm)) {
+    return Math.abs(now) > Math.abs(atArm) ? "The position grew" : "The position shrank";
+  }
+  return null;
+}
+
 /** Sends armed cuts whose catalyst is within the lead window and still threatens the position. */
 export async function autopilotTick(store: RedisStore, now = new Date()): Promise<{ checked: number; sent: number; stoodDown: number }> {
   let checked = 0;
@@ -219,6 +234,12 @@ export async function autopilotTick(store: RedisStore, now = new Date()): Promis
       if (!position) {
         stoodDown++;
         await finish("stood_down", "The position was already closed.");
+        continue;
+      }
+      const changed = sizeChange(r.sizeAtArm, position.size);
+      if (changed) {
+        stoodDown++;
+        await finish("stood_down", `${changed} since you signed, so the pre-signed cut no longer fits. Re-arm Autopilot.`);
         continue;
       }
       const scan = await scanOne(position, 14);
