@@ -10,7 +10,7 @@ const EVIDENCE = [
   { symbol: "CRM", date: "Dec 2", move: "-13.0%", note: "within one hour", hit: "10x longs" },
 ];
 
-const TRADER_WALLET = "H9hwaumBRtPjjwtB7RbZTzrrFJwnxaUYhkV81CZMBmyW";
+const TRADER_WALLET = "GJgwbyn1KqzzraMFYWCiXKjC6hoTAnvU2bE2XKWMwD36";
 const MAKER_WALLET = "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA";
 
 const PILLARS = [
