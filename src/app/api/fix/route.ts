@@ -2,6 +2,7 @@ import type { FixPlan } from "@/lib/types";
 import type { FixRequest, FixResponse } from "@/lib/web/api-types";
 import { explainSimulation } from "@/lib/web/explain";
 import { HttpError, SOLANA_RPC_URL, errorJson, loadWalletPositions, parseWallet, scanOne, txBuilder } from "@/lib/web/server";
+import { rateLimit } from "@/lib/web/guard";
 import { countUsage } from "@/lib/web/usage";
 
 export const runtime = "nodejs";
@@ -51,6 +52,7 @@ function manualReduce(requested: FixRequest["plan"], size: number): FixPlan | un
 
 export async function POST(req: Request) {
   try {
+    await rateLimit(req, "fix", 20);
     const body = parseBody(await req.json().catch(() => null));
     const positions = (await loadWalletPositions(body.wallet)).filter(
       (p) => p.symbol === body.symbol && (body.subaccountIndex === undefined || p.subaccountIndex === body.subaccountIndex),

@@ -1,5 +1,6 @@
 import { VersionedTransaction } from "@solana/web3.js";
 import { sendSigned } from "@/lib/tx/nonce";
+import { assertRelayable, rateLimit } from "@/lib/web/guard";
 import { HttpError, SOLANA_RPC_URL, errorJson } from "@/lib/web/server";
 
 export const runtime = "nodejs";
@@ -9,7 +10,8 @@ const MAX_TX_BASE64_LENGTH = 2048;
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json().catch(() => null)) as { signedTx?: unknown } | null;
+    await rateLimit(req, "tx_send", 10);
+    const body =(await req.json().catch(() => null)) as { signedTx?: unknown } | null;
     const signedTx = typeof body?.signedTx === "string" ? body.signedTx.trim() : "";
     if (!signedTx || signedTx.length > MAX_TX_BASE64_LENGTH) {
       throw new HttpError(400, "Send { signedTx } as a base64 signed transaction.", "invalid_body");
@@ -24,6 +26,7 @@ export async function POST(req: Request) {
     if (!hasSignature) {
       throw new HttpError(400, "Transaction has no signature.", "unsigned_tx");
     }
+    assertRelayable(tx);
     const signature = await sendSigned(SOLANA_RPC_URL, signedTx);
     return Response.json({ signature });
   } catch (e) {

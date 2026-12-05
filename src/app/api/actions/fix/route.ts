@@ -4,6 +4,7 @@ import { ACTION_HEADERS, CUT_CHOICES, actionError, actionJson, fixActionPath } f
 import { explainSimulation } from "@/lib/web/explain";
 import { signedPct } from "@/lib/web/format";
 import { loadWalletPositions, parseWallet, scanOne, toHttpError, txBuilder } from "@/lib/web/server";
+import { rateLimit } from "@/lib/web/guard";
 import { countUsage } from "@/lib/web/usage";
 
 export const runtime = "nodejs";
@@ -90,6 +91,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const url = new URL(req.url);
   try {
+    await rateLimit(req, "blink_fix", 60);
     const t = parseTarget(url);
     const body = (await req.json().catch(() => null)) as { account?: string } | null;
     let account: string;

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 export async function GET(req: Request) {
-  if (!safeEqual(req.headers.get("authorization") ?? "", `Bearer ${process.env.CRON_SECRET ?? ""}`)) {
+  if (!process.env.CRON_SECRET || !safeEqual(req.headers.get("authorization") ?? "", `Bearer ${process.env.CRON_SECRET}`)) {
     return new Response("Unauthorized", { status: 401 });
   }
   try {

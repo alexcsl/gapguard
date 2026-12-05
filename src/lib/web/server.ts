@@ -75,7 +75,9 @@ export function toHttpError(e: unknown): HttpError {
   if (/fetch failed|ENOTFOUND|ECONNRESET|ETIMEDOUT/i.test(message)) {
     return new HttpError(502, "Could not reach Phoenix. Check the connection and try again.", "upstream_unreachable");
   }
-  return new HttpError(500, message, "internal");
+  const safe = message.replace(/(api[-_]?key|token)=[^&\s"']+/gi, "$1=***");
+  console.error("[gapguard] internal error:", safe);
+  return new HttpError(500, safe, "internal");
 }
 
 export function errorJson(e: unknown): Response {
@@ -94,8 +96,8 @@ async function assertAccount(wallet: string): Promise<void> {
 }
 
 function slimAssessment(a: RiskAssessment): RiskAssessment {
-  const { symbol, kind, samples, moves, p50, p90, max } = a.stats;
-  return { ...a, stats: { symbol, kind, samples, moves, p50, p90, max } };
+  const { symbol, kind, samples, moves, ups, downs, p50, p90, max } = a.stats;
+  return { ...a, stats: { symbol, kind, samples, moves, ups, downs, p50, p90, max } };
 }
 
 function slim(scan: PositionScan): WebPositionScan {

@@ -10,7 +10,7 @@ export const maxDuration = 300;
 const BUDGET_MS = 230_000;
 
 export async function GET(req: Request) {
-  if (!safeEqual(req.headers.get("authorization") ?? "", `Bearer ${process.env.CRON_SECRET ?? ""}`)) {
+  if (!process.env.CRON_SECRET || !safeEqual(req.headers.get("authorization") ?? "", `Bearer ${process.env.CRON_SECRET}`)) {
     return new Response("Unauthorized", { status: 401 });
   }
   try {

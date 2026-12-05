@@ -1,5 +1,6 @@
 import type { ScanEvent } from "@/lib/web/api-types";
 import { errorJson, parseWallet, scanWalletConcurrent, toHttpError } from "@/lib/web/server";
+import { rateLimit } from "@/lib/web/guard";
 import { countUsage } from "@/lib/web/usage";
 
 export const runtime = "nodejs";
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   let wallet: string;
   try {
+    await rateLimit(req, "scan", 12);
     wallet = parseWallet(url.searchParams.get("wallet"));
     countUsage("scans");
   } catch (e) {

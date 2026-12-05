@@ -1,5 +1,6 @@
 import { ordersFor, parseRequest, prepare } from "@/lib/web/autopilot";
 import { redisStore } from "@/lib/web/bot";
+import { rateLimit } from "@/lib/web/guard";
 import { errorJson, parseWallet } from "@/lib/web/server";
 
 export const runtime = "nodejs";
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    await rateLimit(req, "autopilot", 10);
     const body = parseRequest(await req.json().catch(() => null), parseWallet);
     return Response.json(await prepare(redisStore(), body));
   } catch (e) {

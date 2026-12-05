@@ -2,6 +2,7 @@ import type { Side } from "@/lib/risk/leverage";
 import { marketRisk } from "@/lib/web/market";
 import { evaluatePreTradeRisk } from "@/lib/web/risk-api";
 import { HttpError, errorJson } from "@/lib/web/server";
+import { rateLimit } from "@/lib/web/guard";
 import { countUsage } from "@/lib/web/usage";
 
 export const runtime = "nodejs";
@@ -11,7 +12,7 @@ export const maxDuration = 60;
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
-  "Cache-Control": "public, max-age=120",
+  "Cache-Control": "public, max-age=120, s-maxage=300, stale-while-revalidate=600",
 };
 
 export function OPTIONS() {
@@ -20,6 +21,7 @@ export function OPTIONS() {
 
 export async function GET(req: Request) {
   try {
+    await rateLimit(req, "risk_api", 30);
     const params = new URL(req.url).searchParams;
     const symbol = (params.get("symbol") ?? "").trim().toUpperCase();
     if (!symbol || !/^[A-Z0-9_-]{1,16}$/.test(symbol)) {

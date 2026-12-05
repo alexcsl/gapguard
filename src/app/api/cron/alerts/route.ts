@@ -8,7 +8,7 @@ export const maxDuration = 300;
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET ?? "";
-  if (!safeEqual(req.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
+  if (!secret || !safeEqual(req.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return new Response("Unauthorized", { status: 401 });
   }
   try {
