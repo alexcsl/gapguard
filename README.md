@@ -33,19 +33,19 @@ At 10x with Phoenix's default maintenance margin, a position is liquidated after
 
 ### Check
 
-- **Your positions.** Paste a wallet and every open position is checked against each catalyst in the next 14 days: earnings dates and session times published by Phoenix, the weekend window when Phoenix prices the market internally, and US CPI and FOMC releases. Distance to liquidation is compared with that asset's own history on the same kind of event (including past 2026 FOMC and CPI prints from Phoenix 1h candles), stated plainly: "5 of 35 past weekends would reach it". Gap magnitude is treated as two-sided so a large past move in either direction still flags risk. With too little history, Gapguard says so and uses a stated guide move instead of guessing.
+- **Your positions.** Paste a wallet and every open position is checked against each catalyst in the next 14 days: earnings dates and session times published by Phoenix, the weekend window when Phoenix prices the market internally, and US CPI and FOMC releases. Distance to liquidation is compared with that asset's own history on the same kind of event (including past 2026 FOMC and CPI prints from Phoenix candles, 5m around the 8:30 CPI release so pre-release drift is not counted), stated plainly: "5 of 35 past weekends would reach it". Gap magnitude is treated as two-sided so a large past move in either direction still flags risk. With too little history, Gapguard says so and uses a stated guide move instead of guessing.
 - **Before the trade.** [Markets](https://gapguard-vert.vercel.app/board) lists every Phoenix equity and commodity perp with its next earnings, worst past move, and the highest leverage at which no past event would have liquidated a fresh position. Each market page replays past events against a side and leverage you pick, `/check AVGO 10x long` gives the same answer in Telegram, and `GET /api/v1/risk?symbol=AVGO&leverage=10&side=long` exposes the same check as a one-call JSON API for wallet order tickets such as Solflare Perps.
 
 ### Protect
 
 - **Fix now.** Cut size (reduce-only market order) or add collateral, built for the real position and simulated on mainnet before the trader signs. Every cut is served as a Solana Action (Blink) and paired with a Solflare mobile deep link, and browser signing relays through Gapguard's Helius RPC proxy rather than public RPC.
-- **Autopilot.** The trader signs a reduce-only cut once. It is a durable-nonce transaction with a priority fee, so it stays valid until used or cancelled. About an hour before the event, Gapguard re-checks the position and sends the cut only if it is still at risk; otherwise it discards it. Cancelling advances the nonce on-chain, which invalidates the signature. Gapguard never holds keys.
-- **Side-aware macro hedge.** For FOMC and CPI catalysts, Gapguard shows live Kalshi implied odds in the position timeline and sizes the Kalshi contract that pays if the release surprises against this position: a hawkish Fed or hot CPI for longs, a dovish Fed or cool CPI for shorts. It is priced at the ask, sized to pay about the loss at liquidation, skips empty or wide books, and links to the matching Kalshi market. It is partial cover: a consensus print can still gap the perp.
+- **Autopilot.** The trader signs a reduce-only cut once. It is a durable-nonce transaction with a priority fee, so it stays valid until used or cancelled. About an hour before the event, Gapguard re-checks the position and sends the cut only if it is still at risk; otherwise it discards it. Cancelling advances the nonce on-chain, which invalidates the signature. The trader is told only once the cut is confirmed on-chain, or that it failed or is still unconfirmed. Gapguard never holds keys.
+- **Side-aware macro hedge.** For FOMC and CPI catalysts, Gapguard shows live Kalshi implied odds in the position timeline and sizes the Kalshi contract that pays if the release surprises against this position: a hawkish Fed or hot CPI for longs, a dovish Fed or cool CPI for shorts. It is priced at the ask, sized to pay about the loss at liquidation, skips empty or wide books, and links to the matching Kalshi market. Under it, Gapguard shows how this asset actually moved on past releases that surprised in the hedged direction versus ones that came in as Kalshi priced, classifying each settled Kalshi event by its price an hour before the release. It is partial cover: a consensus print can still gap the perp, and the card shows by how much.
 - **Alerts.** [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot) warns ahead of each event at a lead time the trader chooses, with "Review fix", "Open in Solflare", and "Sign cut in wallet" Blink buttons.
 
 ### Proof
 
-- **Track record.** 48 hours before each event, Gapguard records its verdict on every known Phoenix trader position that faces it, including the ones it calls safe. Flagged positions that are later cut or closed before the event retain their pre-cut risk call so pre-event exits are counted honestly. After the event it compares the worst Phoenix mark with the liquidation price recorded beforehand and publishes the result at [/record](https://gapguard-vert.vercel.app/record). Wallets are never shown.
+- **Track record.** 48 hours before each event, Gapguard records its verdict on every known Phoenix trader position that faces it, including the ones it calls safe. Flagged positions that are later cut or closed before the event retain their pre-cut risk call so pre-event exits are counted honestly. After the event it compares the worst Phoenix mark with the liquidation price recorded beforehand and publishes the result, separating positions held into the event from ones cut or closed first, at [/record](https://gapguard-vert.vercel.app/record). Wallets are never shown.
 - **Exchange view.** [/exchange](https://gapguard-vert.vercel.app/exchange) finds Phoenix traders from public fills (signers of taker transactions, read through Helius) and totals their open notional by upcoming catalyst and risk level. The page states how many known wallets each snapshot covered.
 
 ![Dashboard](docs/img/dashboard.png)
@@ -87,6 +87,7 @@ src/lib
   risk/     liquidation math calibrated to Phoenix, per-side hit counts with two-sided danger bands, fix plans
   tx/       Rise SDK instructions, unsigned v0 + durable-nonce txs with priority fees, Flight wrapper, simulation
   kalshi.ts Kalshi FOMC/CPI implied odds and consensus/contested detection
+  kalshi-history.ts settled Kalshi events classified as surprise or in line, paired with past moves
   record.ts pre-event verdict capture (preserving initial flagged calls across cuts) and mark resolution
   store/    async store interface with Upstash Redis (prod) and SQLite (local worker)
 ```
@@ -94,7 +95,7 @@ src/lib
 ### Risk model
 
 - Liquidation price comes from Phoenix when it reports one. Gapguard solves `C + q(P - E) = m|q|P` for the collateral `C` that reproduces Phoenix's number, then reuses it to project the liquidation price after a fix.
-- Gap stats measure the signed mark move from the last price before each past window to the extreme inside it. Weekends and macro releases (past 2026 FOMC and CPI prints) use Phoenix hourly candles. Earnings use Phoenix candles where they exist and Nasdaq daily close-to-open gaps for older reports. Every sample keeps its source.
+- Gap stats measure the signed mark move from the last price before each past window to the extreme inside it. Weekends and FOMC releases use Phoenix hourly candles; CPI releases, which land at 8:30 ET inside an hour, use 5m candles. Earnings use Phoenix candles where they exist and Nasdaq daily close-to-open gaps for older reports. Every sample keeps its source, and the market chart fades Nasdaq-sourced bars.
 - Levels: danger when 25% or more of past moves reach liquidation on the adverse side, or distance is inside the 90th percentile unsigned move; watch when inside the largest unsigned past move. Gap magnitude is treated as two-sided so past moves in either direction count toward volatility bounds. Below 3 samples, Gapguard falls back to a stated guide (10% for earnings, the 1/max-leverage weekend price cap, 6% crypto or 3% equity moves for macro).
 
 ## Run it
@@ -122,7 +123,7 @@ Useful scripts:
 
 - Hourly candles understate intra-hour extremes, so historical moves are slightly conservative.
 - Phoenix equity markets are months old. Earnings history leans on Nasdaq's public endpoints, which are unofficial and can fail; Gapguard then uses Phoenix history only and says so.
-- Macro releases measure historical 2026 FOMC and CPI windows from Phoenix 1h candles where the listing existed, falling back to a stated guide move for newer listings with fewer than 3 macro samples. Kalshi odds provide event-consensus context and hedge sizing estimates; execution links out to Kalshi until on-chain DFlow settlement is added.
+- Macro releases measure historical 2026 FOMC and CPI windows from Phoenix candles where the listing existed, falling back to a stated guide move for newer listings with fewer than 3 macro samples. Kalshi odds provide event-consensus context and hedge sizing estimates; execution links out to Kalshi until on-chain DFlow settlement is added.
 - "Safe leverage" on the board is historical: the highest leverage no past event would have liquidated. With fewer than three past events it is greyed out.
 - Fix projections ignore fees and leverage tier changes after a cut.
 - Reduce-only fixes are market orders with no price limit.
@@ -131,7 +132,7 @@ Useful scripts:
 ## Threat model
 
 - **No custody.** Gapguard never holds keys or funds. Every fix is a transaction the trader reviews and signs in their own wallet. There is no session key.
-- **Autopilot.** The stored transaction can do exactly one thing: the reduce-only cut the trader signed, on the position's own nonce account (derived from the wallet with a fixed seed). The server accepts it only if its message is byte-identical to the one it built and the signature verifies. It is sent with preflight on, deleted once sent or stood down, and the trader can invalidate it at any time by advancing the nonce.
+- **Autopilot.** The stored transaction can do exactly one thing: the reduce-only cut the trader signed, on the position's own nonce account (derived from the wallet with a fixed seed). The server accepts it only if its message is byte-identical to the one it built and the signature verifies. Its reduce order is limited to the liquidation price, so a thin book cannot fill it past the point the cut was meant to avoid. It is sent with preflight on, deleted once sent or stood down, and the trader can invalidate it at any time by advancing the nonce.
 - **Server-side rebuild.** `/api/fix` reloads the position from Phoenix and matches the requested plan against a fresh scan, so a tampered client cannot request a different size or market. Orders are reduce-only, which the Phoenix program enforces.
 - **Simulation first.** Every fix is simulated on mainnet before signing, and the result is shown in plain language.
 - **Bot data.** The bot stores Telegram chat IDs, public wallet addresses, lead times and sent-alert records. Nothing secret. The bot token lives only in the server environment and is scrubbed from logs.

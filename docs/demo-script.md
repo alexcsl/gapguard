@@ -35,7 +35,7 @@ If this is your wallet, click "Sign in wallet", approve, and show the Solscan li
 
 ## 3. The prediction-market hedge (1:10 to 1:30), same panel, Kalshi card
 
-> Cutting is one answer. The other is to hedge the event itself. A long is hurt by a hawkish Fed, so Gapguard sizes the Kalshi contract that pays if the Fed surprises hawkish, priced at the live ask. Kalshi gives that about this much chance. If it happens, the hedge pays roughly the loss at liquidation. If the print is in line, you lose the premium and the gap risk is still there, so the card says so.
+> Cutting is one answer. The other is to hedge the event itself. A long is hurt by a hawkish Fed, so Gapguard sizes the Kalshi contract that pays if the Fed surprises hawkish, priced at the live ask. Kalshi gives that about this much chance. If it happens, the hedge pays roughly the loss at liquidation. If the print is in line, you lose the premium and the gap risk is still there, so the card says so. Underneath, it shows the evidence: Gapguard classifies every settled Kalshi Fed market by its price an hour before the decision, and lines that up with how this asset moved. Read the line on screen.
 
 ## 4. Autopilot (1:30 to 1:55), same page, Autopilot card
 
@@ -54,11 +54,11 @@ Skip the Telegram switch unless you have spare time; a 3 second cut-in is enough
 
 Show the Weekend market close card with its danger rows.
 
-> A risk tool is only useful if it's right, so Gapguard keeps a public record. Before this weekend's close it locked in a call on every known Phoenix position facing it, safe calls included so misses show up too. Flagged positions that traders cut before the close stay tracked as pre-event exits. On Monday, after the reopen, each call is checked against the worst Phoenix mark.
+> A risk tool is only useful if it's right, so Gapguard keeps a public record. Before this weekend's close it locked in a call on every known Phoenix position facing it, safe calls included so misses show up too. Flagged positions that traders cut before the close stay tracked as pre-event exits. On Monday, after the reopen, each call is checked against the worst Phoenix mark, and positions that were cut first are counted separately from ones held into it.
 
 Results post on Monday Dec 7 at 04:00 UTC (11:00 WIB). Re-record only this segment after that and splice it in:
 
-> Here are the results from this weekend's reopen: X of Y danger calls went through their liquidation price, and Z of the safe ones did.
+> Here are the results from this weekend's reopen: X of Y danger calls went through their liquidation price, and Z of the safe ones did. Read the grey line too if it shows: it says how many flagged traders cut before the close.
 
 ## 7. For Phoenix and Solflare (2:40 to 2:55), tab 5 (/exchange)
 
