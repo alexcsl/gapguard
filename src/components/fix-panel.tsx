@@ -31,23 +31,32 @@ async function requestFix(body: FixRequest): Promise<FixResponse> {
   return json as FixResponse;
 }
 
+const PAYS_TEXT: Record<MacroHedgeEstimate["pays"], string> = {
+  hawkish: "the Fed comes in more hawkish than the market expects",
+  dovish: "the Fed comes in more dovish than the market expects",
+  hot: "CPI prints hotter than the market expects",
+  cool: "CPI prints cooler than the market expects",
+};
+
 function MacroHedgeCard({ hedge }: { hedge: MacroHedgeEstimate }) {
+  const basket = hedge.contractLabel.includes(" or ");
   return (
     <div className="space-y-2 rounded-lg border border-border bg-bg p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">Macro surprise hedge (Kalshi {hedge.topic})</p>
-        <span className="font-mono text-xs text-muted">~{Math.round(hedge.price * 100)}c / contract</span>
+        <span className="font-mono text-xs text-muted">{Math.round(hedge.price * 100)}c ask{basket ? " per set" : ""}</span>
       </div>
       <p className="text-sm text-muted">
         Buy <span className="font-mono text-fg">{hedge.contracts.toLocaleString("en-US")} {hedge.side}</span> on{" "}
-        <span className="text-fg">{hedge.contractLabel}</span> (~${hedge.estimatedCostUsd.toFixed(2)}) to offset ~{usd(hedge.lossCoveredUsd)} of
-        liquidation loss if the {hedge.topic} release breaks consensus.
+        <span className="text-fg">{hedge.contractLabel}</span>
+        {basket ? " (each)" : ""} for ~${hedge.estimatedCostUsd.toFixed(2)}. It pays ~{usd(hedge.lossCoveredUsd)}, about this
+        position&apos;s loss at liquidation, if {PAYS_TEXT[hedge.pays]}, the surprise that hurts this side.
       </p>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <a href={hedge.url} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
           View market on Kalshi
         </a>
-        <span className="text-faint">Estimate only (excludes fees and spread). On-chain DFlow execution planned.</span>
+        <span className="text-faint">Partial cover: a consensus print can still gap the perp. Priced at the ask, excludes fees.</span>
       </div>
     </div>
   );
@@ -101,7 +110,7 @@ function SimulationResult({ result }: { result: FixResponse }) {
   );
 }
 
-function FixCard({ plan, scan, wallet }: { plan: FixPlan; scan: WebPositionScan; wallet: string }) {
+function FixCard({ plan, scan, wallet, recommended = false }: { plan: FixPlan; scan: WebPositionScan; wallet: string; recommended?: boolean }) {
   const { publicKey, signTransaction, sendTransaction } = useWallet();
   const { connection } = useConnection();
   const [run, setRun] = useState<RunState>({ status: "idle" });
@@ -145,12 +154,15 @@ function FixCard({ plan, scan, wallet }: { plan: FixPlan; scan: WebPositionScan;
   const result = run.status === "simulated" || run.status === "sent" ? run.result : null;
 
   return (
-    <li className="space-y-3 rounded-lg border border-border bg-bg p-3 sm:p-4">
+    <li className={`space-y-3 rounded-lg border bg-bg p-3 sm:p-4 ${recommended ? "border-accent/60" : "border-border"}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold">{fixTitle(plan.description)}</p>
           <p className="text-xs text-muted">{actionText(plan, p.symbol, p.size)}</p>
         </div>
+        {recommended && (
+          <span className="rounded-md border border-accent/50 px-2 py-0.5 text-xs font-medium text-accent">Recommended</span>
+        )}
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
@@ -214,7 +226,7 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
     macroRisk && macroRisk.distanceToLiq !== null
       ? Math.abs(scan.position.size * scan.position.markPrice) * macroRisk.distanceToLiq
       : 0;
-  const hedge = macroOdds ? macroHedgeEstimate(macroOdds, lossAtLiq) : null;
+  const hedge = macroOdds ? macroHedgeEstimate(macroOdds, lossAtLiq, scan.position.size >= 0 ? 1 : -1) : null;
   return (
     <div className="space-y-3">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Fixes</h4>
@@ -224,11 +236,23 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
           No single cut or deposit changes the risk level for this catalyst. Closing the position is the remaining option.
         </p>
       ) : (
-        <ul className="space-y-2">
-          {scan.fixes.map((plan) => (
-            <FixCard key={`${plan.kind}-${plan.sizeDelta}-${plan.collateralDelta}`} plan={plan} scan={scan} wallet={wallet} />
-          ))}
-        </ul>
+        <>
+          <ul className="space-y-2">
+            <FixCard plan={scan.fixes[0]} scan={scan} wallet={wallet} recommended />
+          </ul>
+          {scan.fixes.length > 1 && (
+            <details className="group">
+              <summary className="cursor-pointer text-sm text-muted hover:text-fg">
+                More options ({scan.fixes.length - 1})
+              </summary>
+              <ul className="mt-2 space-y-2">
+                {scan.fixes.slice(1).map((plan) => (
+                  <FixCard key={`${plan.kind}-${plan.sizeDelta}-${plan.collateralDelta}`} plan={plan} scan={scan} wallet={wallet} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       )}
       {hedge && <MacroHedgeCard hedge={hedge} />}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

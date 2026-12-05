@@ -31,6 +31,9 @@ interface KalshiEvent {
 export interface MacroOutcome {
   label: string;
   probability: number;
+  /** Best YES bid and ask in dollars, when quoted. */
+  yesBid: number | null;
+  yesAsk: number | null;
 }
 
 export interface MacroOdds {
@@ -48,12 +51,15 @@ export interface MacroOdds {
 
 const num = (s: string | undefined) => (s === undefined || s === "" ? null : Number(s));
 
-/** Mid of bid and ask when both are quoted, otherwise the last trade. */
+/** Quotes wider than this are an empty or stale book, not a price. */
+export const MAX_SPREAD = 0.1;
+
+/** Mid of a tight two-sided quote. A wide or one-sided book has no usable price, so stale last trades are ignored. */
 export function impliedProbability(m: KalshiMarket): number | null {
   const bid = num(m.yes_bid_dollars);
   const ask = num(m.yes_ask_dollars);
-  if (bid !== null && ask !== null && ask > 0 && ask >= bid) return (bid + ask) / 2;
-  return num(m.last_price_dollars);
+  if (bid === null || ask === null || !(ask > 0) || ask < bid || ask - bid > MAX_SPREAD) return null;
+  return (bid + ask) / 2;
 }
 
 function strike(label: string): number {
@@ -64,7 +70,12 @@ function strike(label: string): number {
 export function toMacroOdds(topic: MacroTopic, series: string, ladder: boolean, event: KalshiEvent): MacroOdds | null {
   const markets = (event.markets ?? []).filter((m) => m.status === "active" || m.status === "open");
   const outcomes = markets
-    .map((m) => ({ label: m.yes_sub_title || m.subtitle || m.ticker, probability: impliedProbability(m) }))
+    .map((m) => ({
+      label: m.yes_sub_title || m.subtitle || m.ticker,
+      probability: impliedProbability(m),
+      yesBid: num(m.yes_bid_dollars),
+      yesAsk: num(m.yes_ask_dollars),
+    }))
     .filter((o): o is MacroOutcome => o.probability !== null);
   if (outcomes.length === 0) return null;
   if (ladder) outcomes.sort((a, b) => strike(a.label) - strike(b.label));
@@ -124,52 +135,84 @@ export function oddsForCatalyst(all: MacroOdds[], label: string, endsAt: string)
 export interface MacroHedgeEstimate {
   topic: MacroTopic;
   eventTitle: string;
+  /** The outcome(s) bought. Several labels mean a basket of mutually exclusive outcomes that pays if any resolves. */
   contractLabel: string;
   side: "YES" | "NO";
+  /** The surprise this hedge pays on, e.g. "hawkish" for a long before FOMC. */
+  pays: "hawkish" | "dovish" | "hot" | "cool";
+  /** Cost per contract (or per basket) at the ask, in dollars. */
   price: number;
   contracts: number;
   estimatedCostUsd: number;
+  /** Payout if the hedged outcome resolves, net of the premium. */
   lossCoveredUsd: number;
   url: string;
 }
 
-/**
- * Estimates the Kalshi surprise contract stake that offsets lossAtLiqUsd if the release breaks consensus.
- * Estimate only; excludes exchange fees and book spread.
- */
-export function macroHedgeEstimate(odds: MacroOdds, lossAtLiqUsd: number): MacroHedgeEstimate | null {
-  if (!Number.isFinite(lossAtLiqUsd) || lossAtLiqUsd <= 0 || odds.outcomes.length === 0) return null;
-  let contractLabel: string;
-  let side: "YES" | "NO";
-  let rawPrice: number;
-  if (odds.ladder) {
-    const rung = pivotalRungs(odds, 1)[0];
-    if (!rung) return null;
-    contractLabel = rung.label;
-    if (rung.probability <= 0.5) {
-      side = "YES";
-      rawPrice = rung.probability;
-    } else {
-      side = "NO";
-      rawPrice = 1 - rung.probability;
-    }
-  } else {
-    const top = odds.outcomes[0];
-    contractLabel = top.label;
-    side = "NO";
-    rawPrice = 1 - top.probability;
-  }
-  const price = Math.min(0.95, Math.max(0.02, rawPrice));
-  const contracts = Math.ceil(lossAtLiqUsd / (1 - price));
+const MAX_HEDGE_PRICE = 0.9;
+
+/** Fed stance of an outcome label: +1 per 25bp hike, -1 per 25bp cut, one extra step for "more than". */
+export function fedStance(label: string): number | null {
+  const l = label.toLowerCase();
+  if (/maintain|hold|unchanged|no change/.test(l)) return 0;
+  const dir = /hike|raise|increase/.test(l) ? 1 : /cut|lower|decrease/.test(l) ? -1 : 0;
+  if (dir === 0) return null;
+  const bps = Number(l.match(/(\d+)\s*bps?/)?.[1] ?? 25);
+  return dir * (bps / 25 + (l.includes(">") ? 1 : 0));
+}
+
+function size(
+  odds: MacroOdds,
+  contractLabel: string,
+  side: "YES" | "NO",
+  pays: MacroHedgeEstimate["pays"],
+  price: number,
+  loss: number,
+): MacroHedgeEstimate | null {
+  if (!(price > 0) || price >= MAX_HEDGE_PRICE) return null;
+  const contracts = Math.ceil(loss / (1 - price));
   return {
     topic: odds.topic,
     eventTitle: odds.title,
     contractLabel,
     side,
+    pays,
     price,
     contracts,
     estimatedCostUsd: Math.round(contracts * price * 100) / 100,
-    lossCoveredUsd: Math.round(lossAtLiqUsd * 100) / 100,
+    lossCoveredUsd: Math.round(loss * 100) / 100,
     url: odds.url,
   };
+}
+
+/**
+ * Sizes a Kalshi position that pays lossAtLiqUsd (net of premium) if the release surprises against this side.
+ * Assumes the usual risk-asset reaction: a hawkish Fed or hot CPI hurts longs, the reverse hurts shorts.
+ * Priced at the ask; excludes exchange fees. A consensus print can still move the perp, so this is partial cover.
+ */
+export function macroHedgeEstimate(odds: MacroOdds, lossAtLiqUsd: number, positionSide: 1 | -1 = 1): MacroHedgeEstimate | null {
+  if (!Number.isFinite(lossAtLiqUsd) || lossAtLiqUsd <= 0 || odds.outcomes.length === 0) return null;
+  const long = positionSide > 0;
+
+  if (odds.ladder) {
+    // "Above x%": a long fears a hot print (YES on a rung the market thinks unlikely),
+    // a short fears a cool one (NO on a rung the market thinks likely).
+    const candidates = odds.outcomes.filter((o) => (long ? o.probability < 0.5 : o.probability > 0.5));
+    const rung = [...candidates].sort((a, b) => Math.abs(a.probability - 0.5) - Math.abs(b.probability - 0.5))[0];
+    if (!rung) return null;
+    const price = long ? rung.yesAsk : rung.yesBid === null ? null : 1 - rung.yesBid;
+    if (price === null) return null;
+    return size(odds, rung.label, long ? "YES" : "NO", long ? "hot" : "cool", price, lossAtLiqUsd);
+  }
+
+  const consensus = odds.outcomes[0];
+  const center = fedStance(consensus.label);
+  if (center === null) return null;
+  const basket = odds.outcomes.filter((o) => {
+    const s = fedStance(o.label);
+    return s !== null && (long ? s > center : s < center) && typeof o.yesAsk === "number";
+  });
+  if (basket.length === 0) return null;
+  const price = basket.reduce((sum, o) => sum + (o.yesAsk as number), 0);
+  return size(odds, basket.map((o) => o.label).join(" or "), "YES", long ? "hawkish" : "dovish", price, lossAtLiqUsd);
 }
