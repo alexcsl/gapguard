@@ -40,7 +40,7 @@ Do not click "Turn on Autopilot" during recording unless you are connected with 
 
 Set side to Long and leverage to 10x.
 
-> Before you open a position, you can check any market. AVGO reports next week. At 10x long, 3 of its last 4 reports on Phoenix would have liquidated you, and the highest leverage that survived all four is shown right here. The same check runs in Telegram with `/check AVGO 10x long`, and via our public `/api/v1/risk` endpoint that wallets like Solflare Perps can drop straight into their order ticket.
+> Before you open a position, you can check any market. AVGO reports next week. At 10x long, 3 of its last 4 reports would have liquidated you, and the highest leverage that survived all four is shown right here. The same check runs in Telegram with `/check AVGO 10x long`, and via our public `/api/v1/risk` endpoint that wallets like Solflare Perps can drop straight into their order ticket.
 
 Switch to Telegram and send `/check AVGO 10x long`.
 

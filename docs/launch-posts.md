@@ -6,7 +6,7 @@ Numbers checked Dec 4. Recheck the AVGO and exchange figures right before postin
 
 AVGO reports Wednesday after the close.
 
-On Phoenix, a 10x AVGO long would have been liquidated by 3 of its last 4 earnings reports. The highest leverage that survived all four: 4.5x.
+A 10x AVGO long would have been liquidated by 3 of its last 4 earnings reports, measured on Phoenix marks and Nasdaq daily gaps. The highest leverage that survived all four: 4.5x.
 
 I built Gapguard to check this for every Phoenix stock perp before you trade:
 https://gapguard-vert.vercel.app/m/AVGO
@@ -60,4 +60,4 @@ It's built on Phoenix's public API and the Rise SDK, and fixes route through Fli
 
 ## Telegram / Solana trader groups (short)
 
-AVGO earnings on Dec 9: on Phoenix, 10x longs would have been liquidated by 3 of the last 4 reports. Check any stock perp before you trade: /check AVGO 10x long in t.me/Gapguard_SOL_Bot, or https://gapguard-vert.vercel.app/board
+AVGO earnings on Dec 9: 10x longs would have been liquidated by 3 of its last 4 reports. Check any stock perp before you trade: /check AVGO 10x long in t.me/Gapguard_SOL_Bot, or https://gapguard-vert.vercel.app/board

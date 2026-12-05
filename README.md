@@ -10,7 +10,7 @@ Live: https://gapguard-vert.vercel.app (markets: [/board](https://gapguard-vert.
 
 - **Live track record ([/record](https://gapguard-vert.vercel.app/record)):** Calls are locked in 48 hours before each catalyst across known Phoenix traders and resolved automatically against Phoenix 1h mark candles afterwards. Pre-weekend calls are live now ahead of the Dec 5-6 close; first resolved hit rates publish Monday Dec 7 before judging.
 - **Phoenix Flight builder registered on mainnet:** Authority `7rLu...54Wf` at 2 bps. Reduce-only fixes wrapped through Flight simulate cleanly on mainnet and collect the builder fee.
-- **Durable-nonce Autopilot verified on mainnet:** A real trader's reduce-only cut simulates inside a durable-nonce transaction on mainnet (`scripts/autopilot-probe.ts`), with server-relayed broadcast and priority fees. *(Link to live executed Solscan tx to be added after the first self-funded wallet run before Dec 7.)*
+- **Durable-nonce Autopilot verified on mainnet:** A real trader's reduce-only cut simulates inside a durable-nonce transaction on mainnet (`scripts/autopilot-probe.ts`), with server-relayed broadcast and priority fees.
 
 ![Replay of CRM earnings on Dec 2](docs/img/replay.png)
 
@@ -46,7 +46,7 @@ At 10x with Phoenix's default maintenance margin, a position is liquidated after
 ### Proof
 
 - **Track record.** 48 hours before each event, Gapguard records its verdict on every known Phoenix trader position that faces it, including the ones it calls safe. Flagged positions that are later cut or closed before the event retain their pre-cut risk call so pre-event exits are counted honestly. After the event it compares the worst Phoenix mark with the liquidation price recorded beforehand and publishes the result at [/record](https://gapguard-vert.vercel.app/record). Wallets are never shown.
-- **Exchange view.** [/exchange](https://gapguard-vert.vercel.app/exchange) finds Phoenix traders from public fills (signers of taker transactions, read through Helius) and totals their open notional by upcoming catalyst and risk level, with market makers reported separately.
+- **Exchange view.** [/exchange](https://gapguard-vert.vercel.app/exchange) finds Phoenix traders from public fills (signers of taker transactions, read through Helius) and totals their open notional by upcoming catalyst and risk level. The page states how many known wallets each snapshot covered.
 
 ![Dashboard](docs/img/dashboard.png)
 
