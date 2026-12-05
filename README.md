@@ -40,7 +40,7 @@ At 10x with Phoenix's default maintenance margin, a position is liquidated after
 
 - **Fix now.** Cut size (reduce-only market order) or add collateral, built for the real position and simulated on mainnet before the trader signs. Every cut is served as a Solana Action (Blink) and paired with a Solflare mobile deep link, and browser signing relays through Gapguard's Helius RPC proxy rather than public RPC.
 - **Autopilot.** The trader signs a reduce-only cut once. It is a durable-nonce transaction with a priority fee, so it stays valid until used or cancelled. About an hour before the event, Gapguard re-checks the position and sends the cut only if it is still at risk; otherwise it discards it. Cancelling advances the nonce on-chain, which invalidates the signature. Gapguard never holds keys.
-- **Macro hedge calculator.** For FOMC and CPI catalysts, Gapguard displays live Kalshi implied odds directly in the position timeline and estimates how many Kalshi surprise contracts offset the position's potential liquidation loss, linking directly to the matching Kalshi market.
+- **Side-aware macro hedge.** For FOMC and CPI catalysts, Gapguard shows live Kalshi implied odds in the position timeline and sizes the Kalshi contract that pays if the release surprises against this position: a hawkish Fed or hot CPI for longs, a dovish Fed or cool CPI for shorts. It is priced at the ask, sized to pay about the loss at liquidation, skips empty or wide books, and links to the matching Kalshi market. It is partial cover: a consensus print can still gap the perp.
 - **Alerts.** [@Gapguard_SOL_Bot](https://t.me/Gapguard_SOL_Bot) warns ahead of each event at a lead time the trader chooses, with "Review fix", "Open in Solflare", and "Sign cut in wallet" Blink buttons.
 
 ### Proof
@@ -84,7 +84,7 @@ Next.js route handlers (Vercel Node runtime, Upstash Redis)
       |
 src/lib
   phoenix/  Phoenix REST (trader state, markets, calendars, 1h candles), Nasdaq earnings, 2026 FOMC/CPI calendar
-  risk/     liquidation math calibrated to Phoenix, two-sided gap classification, fix plans, macro hedge sizing
+  risk/     liquidation math calibrated to Phoenix, per-side hit counts with two-sided danger bands, fix plans
   tx/       Rise SDK instructions, unsigned v0 + durable-nonce txs with priority fees, Flight wrapper, simulation
   kalshi.ts Kalshi FOMC/CPI implied odds and consensus/contested detection
   record.ts pre-event verdict capture (preserving initial flagged calls across cuts) and mark resolution

@@ -22,9 +22,9 @@ Click "Try a live trader (8 equity & commodity positions)" so the scan finishes 
 
 > This is a real Phoenix trader. Gapguard reads every open position and tests it against what's coming: earnings, the weekend close, CPI and FOMC, all measured from Phoenix's own historical candles. For this position it doesn't just say "risky". It shows how many past events moved far enough to reach this liquidation price, and for macro catalysts it surfaces live Kalshi implied odds right in the timeline.
 
-Point at the history line, then at the Fix panel (cut options, Kalshi macro hedge calculator if FOMC/CPI is shown, and the Blink / Open in Solflare links).
+Point at the history line, then at the Fix panel (the Recommended cut, the Kalshi macro hedge card if FOMC/CPI is shown, and the Blink / Open in Solflare links). Other cuts and the margin option sit under More options.
 
-> Below that it gives the fix: cut this much and the liquidation price moves outside past moves, or size a Kalshi surprise hedge for macro events. The cut is a reduce-only Phoenix order built for this position, simulated on mainnet via Helius before you sign, and opens directly as a Blink or inside Solflare.
+> Below that it gives the fix: cut this much and the liquidation price moves outside past moves, or, for a Fed or CPI print, hedge on Kalshi: a long buys the hawkish or hot outcome, a short the dovish or cool one, sized to pay about the loss at liquidation. The cut is a reduce-only Phoenix order built for this position, simulated on mainnet via Helius before you sign, and opens directly as a Blink or inside Solflare.
 
 ## 3. Autopilot (1:05 to 1:35), same page, scroll to the Autopilot card
 
