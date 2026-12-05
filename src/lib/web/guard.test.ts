@@ -26,6 +26,28 @@ describe("assertRelayable", () => {
     expect(() => assertRelayable(tx(ix))).not.toThrow();
   });
 
+  it("allows Autopilot nonce account setup", () => {
+    const ixs = SystemProgram.createNonceAccount({
+      fromPubkey: owner,
+      noncePubkey: Keypair.generate().publicKey,
+      basePubkey: owner,
+      seed: "gg",
+      authorizedPubkey: owner,
+      lamports: 1_500_000,
+    }).instructions;
+    expect(() => assertRelayable(tx(...ixs))).not.toThrow();
+  });
+
+  it("rejects a plain SOL transfer", () => {
+    const ix = SystemProgram.transfer({ fromPubkey: owner, toPubkey: Keypair.generate().publicKey, lamports: 1 });
+    expect(() => assertRelayable(tx(ix))).toThrow(/nonce/);
+  });
+
+  it("rejects token instructions without a Phoenix instruction", () => {
+    const ix = new TransactionInstruction({ programId: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), keys: [], data: Buffer.from([3]) });
+    expect(() => assertRelayable(tx(ix))).toThrow(/only relays Phoenix orders/);
+  });
+
   it("rejects programs Gapguard never builds for", () => {
     const foreign = new TransactionInstruction({ programId: new PublicKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"), keys: [], data: Buffer.alloc(0) });
     expect(() => assertRelayable(tx(foreign))).toThrow(/only relays Phoenix/);
@@ -33,8 +55,9 @@ describe("assertRelayable", () => {
 });
 
 describe("clientIp", () => {
-  it("takes the first forwarded address", () => {
-    expect(clientIp(new Request("https://x", { headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1" } }))).toBe("1.2.3.4");
+  it("prefers the platform header and never trusts the client-written left of x-forwarded-for", () => {
+    expect(clientIp(new Request("https://x", { headers: { "x-real-ip": "5.6.7.8", "x-forwarded-for": "1.2.3.4" } }))).toBe("5.6.7.8");
+    expect(clientIp(new Request("https://x", { headers: { "x-forwarded-for": "1.2.3.4, 9.9.9.9" } }))).toBe("9.9.9.9");
     expect(clientIp(new Request("https://x"))).toBe("unknown");
   });
 });
