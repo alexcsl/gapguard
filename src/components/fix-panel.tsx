@@ -77,6 +77,13 @@ function hitsText(rate: number | null, worst: RiskAssessment): string {
   return hits === null ? "n/a" : `${hits} of ${worst.stats.moves.length}`;
 }
 
+/** Past moves at least `distance` in either direction, for when the danger comes from the other side's history. */
+function eitherWayText(distance: number | null, worst: RiskAssessment): string {
+  const n = worst.stats.moves.length;
+  if (distance === null) return `0 of ${n}`;
+  return `${worst.stats.moves.filter((m) => Math.abs(m) >= distance - 1e-12).length} of ${n}`;
+}
+
 function actionText(plan: FixPlan, symbol: string, size: number): string {
   if (plan.kind === "reduce") {
     return `${size > 0 ? "Sell" : "Buy"} ${units(plan.sizeDelta)} ${symbol}, reduce-only market order`;
@@ -126,6 +133,7 @@ function FixCard({ plan, scan, wallet, recommended = false }: { plan: FixPlan; s
   const [run, setRun] = useState<RunState>({ status: "idle" });
   const worst = scan.worst!;
   const p = scan.position;
+  const sideHits = hitCount(worst.historicalHitRate, worst.stats);
   const canSign = publicKey?.toBase58() === wallet;
   const body: FixRequest = {
     wallet,
@@ -182,13 +190,23 @@ function FixCard({ plan, scan, wallet, recommended = false }: { plan: FixPlan; s
             <span className="sr-only"> becomes </span> <span className="text-fg">{plan.newDistanceToLiq === null ? "none" : pct(plan.newDistanceToLiq)}</span>
           </dd>
         </div>
-        <div>
-          <dt className="text-xs text-muted">Past moves that reach it</dt>
-          <dd className="font-mono">
-            {hitsText(worst.historicalHitRate, worst)} <span className="text-muted" aria-hidden>→</span>
-            <span className="sr-only"> becomes </span> {hitsText(plan.newHitRate, worst)}
-          </dd>
-        </div>
+        {sideHits === 0 ? (
+          <div>
+            <dt className="text-xs text-muted">Past moves that size, either way</dt>
+            <dd className="font-mono">
+              {eitherWayText(worst.distanceToLiq, worst)} <span className="text-muted" aria-hidden>→</span>
+              <span className="sr-only"> becomes </span> {eitherWayText(plan.newDistanceToLiq, worst)}
+            </dd>
+          </div>
+        ) : (
+          <div>
+            <dt className="text-xs text-muted">Past moves that reach it</dt>
+            <dd className="font-mono">
+              {hitsText(worst.historicalHitRate, worst)} <span className="text-muted" aria-hidden>→</span>
+              <span className="sr-only"> becomes </span> {hitsText(plan.newHitRate, worst)}
+            </dd>
+          </div>
+        )}
       </dl>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={buttonClass.secondary} onClick={simulate} disabled={busy}>
