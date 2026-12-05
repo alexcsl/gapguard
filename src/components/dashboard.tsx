@@ -332,8 +332,8 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
       <QuietList scans={quiet} />
 
       <p className="text-xs text-muted">
-        Liquidation prices come from Phoenix when it reports one, otherwise Gapguard estimates them. History uses Phoenix 1h mark
-        candles and Nasdaq daily bars for older earnings. Not financial advice.
+        Liquidation prices come from Phoenix when it reports one, otherwise Gapguard estimates them. History uses Phoenix mark
+        candles (5m around CPI releases) and Nasdaq daily bars for older earnings. Not financial advice.
       </p>
     </div>
   );
