@@ -17,37 +17,27 @@ export interface ExchangeScan {
   read: { wallet: string; positions: Position[] }[];
 }
 
-/** Scans known wallets within a time budget. */
+/** Scans each wallet as soon as it is read, so a slow read pass never starves the scan. */
 export async function computeExchange(wallets: string[], budgetMs: number, now = new Date()): Promise<ExchangeScan> {
   const deadline = Date.now() + budgetMs;
   const read: { wallet: string; positions: Position[] }[] = [];
-  let nextWallet = 0;
-  const loader = async () => {
-    while (nextWallet < wallets.length && Date.now() <= deadline) {
-      const wallet = wallets[nextWallet++];
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const positions = await phoenixData().loadPositions(wallet);
-          read.push({ wallet, positions });
-          break;
-        } catch {
-          // rate limited or Phoenix unavailable; back off, then skip it this round
-          await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
-        }
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: LOAD_CONCURRENCY }, loader));
-  const loaded = read.filter((r) => r.positions.length > 0).sort((a, b) => a.positions.length - b.positions.length);
-
   const scanned: ScannedWallet[] = [];
   const traders: ScannedTrader[] = [];
   let skipped = 0;
-  for (const { wallet, positions } of loaded) {
-    if (Date.now() > deadline) {
-      skipped += positions.length;
-      continue;
+
+  async function load(wallet: string): Promise<Position[] | null> {
+    for (let attempt = 0; attempt < 3 && Date.now() <= deadline; attempt++) {
+      try {
+        return await phoenixData().loadPositions(wallet);
+      } catch {
+        // rate limited or Phoenix unavailable; back off, then skip it this round
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      }
     }
+    return null;
+  }
+
+  async function scanWallet(wallet: string, positions: Position[]) {
     const scans: PositionScan[] = [];
     let next = 0;
     const worker = async () => {
@@ -67,6 +57,19 @@ export async function computeExchange(wallets: string[], budgetMs: number, now =
     scanned.push({ cls, scans });
     if (cls === "trader") traders.push({ wallet, scans });
   }
+
+  let nextWallet = 0;
+  const pipeline = async () => {
+    while (nextWallet < wallets.length && Date.now() <= deadline) {
+      const wallet = wallets[nextWallet++];
+      const positions = await load(wallet);
+      if (!positions) continue;
+      read.push({ wallet, positions });
+      if (positions.length > 0) await scanWallet(wallet, positions);
+    }
+  };
+  await Promise.all(Array.from({ length: LOAD_CONCURRENCY }, pipeline));
+
   const snapshot = aggregate(scanned, { horizonDays: HORIZON_DAYS, walletsKnown: wallets.length, positionsSkipped: skipped, now });
   return { snapshot, traders, read };
 }
