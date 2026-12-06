@@ -246,11 +246,100 @@ details[open] > summary .gg-chevron {
   animation: gg-shimmer 1.4s linear infinite;
 }
 
+@keyframes gg-unhide {
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes gg-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--safe) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--safe) 0%, transparent);
+  }
+}
+
+/* Hidden until anime.js has split the words; the delayed unhide covers a failed script. */
+.gg-split {
+  visibility: hidden;
+  animation: gg-unhide 0s linear 1.5s forwards;
+}
+
+.gg-pulse {
+  animation: gg-pulse 2.4s var(--ease-out) infinite;
+}
+
+.gg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 28rem at 12% -8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    radial-gradient(40rem 22rem at 95% 10%, color-mix(in srgb, var(--safe) 4%, transparent), transparent 70%);
+}
+
+.gg-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 64px 64px;
+  opacity: 0.35;
+  mask-image: radial-gradient(70rem 30rem at 30% 0%, #000 0%, transparent 75%);
+}
+
+.gg-hero-chart {
+  box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--bg) 80%, #000);
+}
+
+@keyframes gg-page {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gg-page {
+  animation: gg-page 420ms var(--ease-out) both;
+}
+
+.gg-nav::after {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.45rem;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out);
+}
+
+.gg-nav:hover::after,
+.gg-nav[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .gg-split {
+    visibility: visible;
   }
 }

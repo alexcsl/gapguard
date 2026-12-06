@@ -44,12 +44,15 @@ export function CatalystStrip() {
   }, [attempt]);
 
   return (
-    <section aria-labelledby="upcoming-heading" className="space-y-3">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h2 id="upcoming-heading" className="text-sm font-semibold">
-          Upcoming catalysts on Phoenix
-        </h2>
-        <span className="text-xs text-muted">Earnings from Phoenix market metadata, macro from BLS and the Fed, odds from Kalshi</span>
+    <section aria-labelledby="upcoming-heading" className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-faint">Next on the calendar</p>
+          <h2 id="upcoming-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Upcoming catalysts on Phoenix
+          </h2>
+        </div>
+        <span className="max-w-[44ch] text-xs text-muted">Earnings from Phoenix market metadata, macro from BLS and the Fed, odds from Kalshi</span>
       </div>
       {state.status === "loading" && (
         <ul className="flex gap-2 overflow-hidden" aria-busy="true" aria-label="Loading catalysts">

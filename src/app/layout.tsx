@@ -39,6 +39,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh antialiased`}>
+        <div className="gg-backdrop" aria-hidden />
         <Providers>
           <SiteHeader />
           <main className="mx-auto max-w-6xl px-4 pb-16">{children}</main>
