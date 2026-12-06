@@ -158,9 +158,19 @@ export class PhoenixHttp {
 
   /** All 1h bars from HISTORY_START_MS to now, following candles_v2 cursors. */
   hourlyHistory(symbol: string, toMs = Date.now()): Promise<CandleBar[]> {
-    return this.cache.get(`candles:${symbol}`, TTL_LONG, async () => {
+    return this.history(symbol, "1h", toMs);
+  }
+
+  /** 30m bars, so a release at half past the hour (CPI at 8:30 ET) starts exactly on a bar boundary. */
+  halfHourHistory(symbol: string, toMs = Date.now()): Promise<CandleBar[]> {
+    return this.history(symbol, "30m", toMs);
+  }
+
+  private history(symbol: string, timeframe: "1h" | "30m", toMs: number): Promise<CandleBar[]> {
+    const key = timeframe === "1h" ? `candles:${symbol}` : `candles${timeframe}:${symbol}`;
+    return this.cache.get(key, TTL_LONG, async () => {
       const base = `${this.apiUrl}/v1/candles_v2/${encodeURIComponent(symbol)}`;
-      let url: string | null = `${base}?timeframe=1h&from=${HISTORY_START_MS}&to=${toMs}&limit=10000`;
+      let url: string | null = `${base}?timeframe=${timeframe}&from=${HISTORY_START_MS}&to=${toMs}&limit=10000`;
       const bars: CandleBar[] = [];
       for (let i = 0; url && i < MAX_CANDLE_PAGES; i++) {
         const page: CandlesPage = await this.json<CandlesPage>(url);
@@ -170,15 +180,6 @@ export class PhoenixHttp {
       }
       const byTime = new Map(bars.map((b) => [b.time, b]));
       return [...byTime.values()].sort((a, b) => a.time - b.time);
-    });
-  }
-
-  /** 5m bars for one short range, used where an event starts inside an hour. */
-  fiveMinuteBars(symbol: string, fromMs: number, toMs: number): Promise<CandleBar[]> {
-    return this.cache.get(`candles5m:${symbol}:${fromMs}:${toMs}`, TTL_LONG, async () => {
-      const url = `${this.apiUrl}/v1/candles_v2/${encodeURIComponent(symbol)}?timeframe=5m&from=${fromMs}&to=${toMs}&limit=1000`;
-      const page = await this.json<CandlesPage>(url);
-      return [...(page.bars ?? [])].sort((x, y) => x.time - y.time);
     });
   }
 

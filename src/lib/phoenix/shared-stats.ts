@@ -8,8 +8,8 @@ export interface StatsKv {
 }
 
 /** Bump when the DetailedGapStats shape changes so old entries are ignored. */
-const VERSION = "v3";
-export const SHARED_STATS_TTL_SECONDS = 3 * 3600;
+const VERSION = "v4";
+export const SHARED_STATS_TTL_SECONDS = 12 * 3600;
 const LOCAL_TTL_MS = 10 * 60_000;
 
 export const sharedStatsKey = (symbol: string, kind: CatalystKind) => `gg:gapstats:${VERSION}:${symbol}:${kind}`;

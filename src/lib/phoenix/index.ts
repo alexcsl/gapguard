@@ -32,7 +32,7 @@ export interface PhoenixDataClient extends PhoenixData {
 }
 
 const EARNINGS_DEDUPE_MS = 2 * DAY;
-const FIVE_MINUTES_MS = 5 * 60_000;
+const HALF_HOUR_MS = 30 * 60_000;
 
 function conventionalTime(market: MarketConfig): EarningsTime {
   const times = (market.metadata?.earningsDatesV2 ?? []).map((e) => e.time).filter((t) => t !== null);
@@ -139,27 +139,21 @@ export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataCli
     return samples;
   }
 
-  /** An hourly bar that straddles a release mixes in pre-release drift, so those windows use 5m bars. */
-  async function fineSample(symbol: string, w: { start: number; end: number }): Promise<GapSample | null> {
-    if (w.start % HOUR === 0) return null;
-    try {
-      const bars = await http.fiveMinuteBars(symbol, w.start - HOUR, w.end + POST_WINDOW_MS);
-      return phoenixSample(bars, w, FIVE_MINUTES_MS);
-    } catch {
-      return null;
-    }
-  }
-
+  /** An hourly bar that straddles a half-hour release mixes in pre-release drift, so those windows use 30m bars. */
   async function macroSamples(market: MarketConfig, nowMs: number): Promise<GapSample[]> {
     const assetClass = assetClassOf(market);
     const bars = await http.hourlyHistory(market.symbol, nowMs);
     if (bars.length === 0) return [];
+    const windows = MACRO_EVENTS.filter((e) => e.appliesTo.includes(assetClass))
+      .map((e) => ({ e, w: macroWindow(e) }))
+      .filter(({ w }) => w.end + POST_WINDOW_MS <= nowMs);
+    const halfHour = windows.some(({ w }) => w.start % HOUR !== 0)
+      ? await http.halfHourHistory(market.symbol, nowMs).catch(() => [])
+      : [];
     const samples: GapSample[] = [];
-    for (const e of MACRO_EVENTS) {
-      if (!e.appliesTo.includes(assetClass)) continue;
-      const w = macroWindow(e);
-      if (w.end + POST_WINDOW_MS > nowMs) continue;
-      const sample = (await fineSample(market.symbol, w)) ?? phoenixSample(bars, w);
+    for (const { e, w } of windows) {
+      const fine = w.start % HOUR !== 0 ? phoenixSample(halfHour, w, HALF_HOUR_MS) : null;
+      const sample = fine ?? phoenixSample(bars, w);
       if (sample) samples.push({ ...sample, note: e.label });
     }
     return samples;

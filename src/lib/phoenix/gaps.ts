@@ -6,7 +6,7 @@ import { HOUR, iso } from "./time";
 export const POST_WINDOW_MS = 2 * HOUR;
 const MAX_BASELINE_AGE_MS = 6 * HOUR;
 
-export type GapSampleSource = "phoenix_mark_1h" | "phoenix_mark_5m" | "nasdaq_daily_close_to_open";
+export type GapSampleSource = "phoenix_mark_1h" | "phoenix_mark_30m" | "nasdaq_daily_close_to_open";
 
 export interface GapSample {
   startsAt: string;
@@ -65,7 +65,7 @@ export function phoenixSample(bars: CandleBar[], w: Window, barMs = HOUR): GapSa
         move: m.move,
         up: m.up,
         down: m.down,
-        source: barMs === HOUR ? "phoenix_mark_1h" : "phoenix_mark_5m",
+        source: barMs === HOUR ? "phoenix_mark_1h" : "phoenix_mark_30m",
         complete: m.complete,
       }
     : null;
