@@ -124,7 +124,7 @@ describe("runTick", () => {
     store.subscribe(CHAT, WALLET, NOW);
     const logs: string[] = [];
     const r = await runTick({ data: data(true), store: asyncStore(store), appUrl: "x", log: (m) => logs.push(m), sender: null, now: () => NOW });
-    expect(r).toEqual({ wallets: 1, failed: 1, sent: 0 });
+    expect(r).toEqual({ wallets: 1, failed: 1, sent: 0, deferred: 0 });
     expect(logs[0]).toContain("429");
   });
 
@@ -140,8 +140,23 @@ describe("runTick", () => {
     const logs: string[] = [];
     const extra = [{ wallet: WALLET, telegramChatId: "cli", leadTimeMinutes: 120, minLevel: "watch" as const }];
     const r = await runTick({ data: flaky, store: asyncStore(store), appUrl: "x", log: (m) => logs.push(m), sender: null, now: () => NOW, forceLevel: "danger", extraSubscriptions: extra });
-    expect(r).toEqual({ wallets: 1, failed: 1, sent: 1 });
+    expect(r).toEqual({ wallets: 1, failed: 1, sent: 1, deferred: 0 });
     expect(logs[0]).toContain("BAD failed");
+  });
+
+  it("leaves wallets for the next tick once the time budget is spent", async () => {
+    const extra = ["w1", "w2", "w3"].map((wallet) => ({ wallet, telegramChatId: "cli", leadTimeMinutes: 120, minLevel: "watch" as const }));
+    const r = await runTick({
+      data: data(),
+      store: asyncStore(store),
+      appUrl: "x",
+      log: () => undefined,
+      sender: null,
+      now: () => NOW,
+      extraSubscriptions: extra,
+      deadline: Date.now() - 1,
+    });
+    expect(r).toMatchObject({ wallets: 3, deferred: 3 });
   });
 
   it("prints in dry-run without recording", async () => {

@@ -5,6 +5,7 @@ import { errorJson, phoenixData } from "@/lib/web/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
+const TICK_BUDGET_MS = 200_000;
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET ?? "";
@@ -19,8 +20,12 @@ export async function GET(req: Request) {
       appUrl: appUrl(),
       log,
       sender: telegramSender(telegramApi()),
+      deadline: started + TICK_BUDGET_MS,
+      concurrency: 3,
     });
-    log(`cron tick: ${result.wallets} wallets, ${result.failed} failed, ${result.sent} alerts in ${Date.now() - started}ms`);
+    log(
+      `cron tick: ${result.wallets} wallets, ${result.failed} failed, ${result.deferred} deferred, ${result.sent} alerts in ${Date.now() - started}ms`,
+    );
     return Response.json({ ...result, durationMs: Date.now() - started });
   } catch (e) {
     return errorJson(e);
