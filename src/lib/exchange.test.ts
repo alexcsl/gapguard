@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, walletClass, type ScannedWallet } from "./exchange";
+import { aggregate, loadOrder, walletClass, type ScannedWallet } from "./exchange";
 import type { PositionScan } from "./scan";
 import type { Catalyst, RiskLevel } from "./types";
 
@@ -68,5 +68,17 @@ describe("exchange aggregate", () => {
     expect(weekend.symbols).toEqual(["AVGO", "GOLD"]);
     expect(weekend.watch).toEqual({ positions: 1, notional: 4000 });
     expect(snap.catalysts[1].danger.notional).toBe(600);
+  });
+});
+
+describe("loadOrder", () => {
+  it("reads wallets with trader positions first, then unseen, then empty and makers, least recently read first", () => {
+    const seen = {
+      empty: { positions: 0, at: "2026-12-06T00:00:00Z" },
+      emptyOld: { positions: 0, at: "2026-12-01T00:00:00Z" },
+      trader: { positions: 3, at: "2026-12-06T00:00:00Z" },
+      maker: { positions: 120, at: "2026-12-01T00:00:00Z" },
+    };
+    expect(loadOrder(["maker", "empty", "fresh", "emptyOld", "trader"], seen)).toEqual(["trader", "fresh", "emptyOld", "empty", "maker"]);
   });
 });

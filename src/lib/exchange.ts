@@ -120,3 +120,24 @@ export function aggregate(
     catalysts: [...groups.values()].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
   };
 }
+
+export interface WalletSeen {
+  positions: number;
+  at: string;
+}
+
+/**
+ * Phoenix allows about one request a second, so a scan reads wallets in the order most likely to matter: wallets
+ * that held trader-sized books last time, then wallets never read, then empty ones and market makers. Within a
+ * group the least recently read goes first, so the tail rotates through over successive runs.
+ */
+export function loadOrder(wallets: string[], seen: Record<string, WalletSeen>): string[] {
+  const group = (w: string) => {
+    const s = seen[w];
+    if (!s) return 1;
+    if (s.positions > 0 && s.positions <= MARKET_MAKER_POSITIONS) return 0;
+    return s.positions === 0 ? 2 : 3;
+  };
+  const age = (w: string) => (seen[w] ? Date.parse(seen[w].at) : 0);
+  return [...wallets].sort((a, b) => group(a) - group(b) || age(a) - age(b));
+}
