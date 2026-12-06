@@ -45,7 +45,7 @@ export function CatalystStrip() {
 
   return (
     <section aria-labelledby="upcoming-heading" className="space-y-3">
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
         <h2 id="upcoming-heading" className="text-sm font-semibold">
           Upcoming catalysts on Phoenix
         </h2>
@@ -74,13 +74,14 @@ export function CatalystStrip() {
         (state.catalysts.length === 0 ? (
           <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">No scheduled catalysts found.</p>
         ) : (
-          <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2">
-            {state.catalysts.map((c) => {
+          <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 sm:[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
+            {state.catalysts.map((c, i) => {
               const o = c.kind === "macro" && odds ? oddsForCatalyst(odds, c.label, c.endsAt) : null;
               return (
                 <li
                   key={`${c.symbol}-${c.startsAt}-${c.label}`}
-                  className="w-48 shrink-0 snap-start rounded-lg border border-border bg-surface p-3"
+                  className="gg-enter w-48 shrink-0 snap-start rounded-lg border border-border bg-surface p-3 transition-colors duration-150 hover:border-border-strong"
+                  style={{ "--i": i } as React.CSSProperties}
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     {c.kind === "macro" ? (

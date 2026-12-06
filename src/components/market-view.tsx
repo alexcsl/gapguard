@@ -202,7 +202,7 @@ export function MarketView({ symbol }: { symbol: string }) {
                   label={`Past ${eventNoun(ev.kind, 2)} for ${d.symbol}`}
                 />
                 <p className="mt-1 text-xs text-faint">
-                  Phoenix mark candles (5m around CPI releases, 1h otherwise).
+                  Phoenix mark candles (30m around CPI releases, 1h otherwise).
                   {ev.moves.some((m) => m.source === "nasdaq_daily_close_to_open") &&
                     ` Faded bars are Nasdaq daily close-to-open gaps from before Phoenix listed ${d.symbol}; they miss after-hours extremes, so they can understate the move.`}
                 </p>

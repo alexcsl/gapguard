@@ -51,7 +51,7 @@ export function MoveChart({ moves, distance, side, label }: Props) {
               width={barW}
               height={Math.max(1, Math.abs(y(shown) - y(0)))}
               rx="2"
-              className={`${hit ? "fill-danger" : shown * side < 0 ? "fill-warn/60" : "fill-safe/50"}${nasdaq ? " opacity-50" : ""}`}
+              className={`gg-bar ${hit ? "fill-danger" : shown * side < 0 ? "fill-warn/60" : "fill-safe/50"}${nasdaq ? " opacity-50" : ""}`}
             >
               <title>{`${date.toISOString().slice(0, 10)}: ${signedPct(shown)}${hit ? ", reached liquidation" : ""}${nasdaq ? " (Nasdaq daily close-to-open)" : ""}`}</title>
             </rect>
@@ -64,17 +64,17 @@ export function MoveChart({ moves, distance, side, label }: Props) {
         );
       })}
       {liqY !== null && (
-        <g>
+        <g className="gg-glide" style={{ transform: `translateY(${liqY}px)` }}>
           <line
             x1={PAD.left}
             x2={W - PAD.right}
-            y1={liqY}
-            y2={liqY}
+            y1={0}
+            y2={0}
             className="stroke-danger"
             strokeWidth="1.5"
             strokeDasharray="5 4"
           />
-          <text x={W - PAD.right} y={liqY + (side > 0 ? 14 : -6)} textAnchor="end" className="fill-danger text-[11px] font-medium">
+          <text x={W - PAD.right} y={side > 0 ? 14 : -6} textAnchor="end" className="fill-danger text-[11px] font-medium">
             liquidation {signedPct(-side * distance!)}
           </text>
         </g>

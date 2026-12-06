@@ -125,8 +125,8 @@ export function ExchangeView() {
               </tr>
             </thead>
             <tbody>
-              {snap.catalysts.map((c) => (
-                <tr key={c.key} className="border-t border-border align-top">
+              {snap.catalysts.map((c, i) => (
+                <tr key={c.key} className="gg-enter border-t border-border align-top" style={{ "--i": i } as React.CSSProperties}>
                   <td className="px-4 py-2.5">
                     <span>{c.label}</span>
                     <span className="block text-xs text-muted sm:hidden">{c.positions} positions</span>

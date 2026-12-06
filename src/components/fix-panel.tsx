@@ -11,7 +11,7 @@ import { blinkUrl, solflareUrl } from "@/lib/web/actions";
 import { signAndRelay, waitForConfirmation } from "@/lib/web/tx-relay";
 import { AutopilotCard } from "./autopilot-card";
 import { useMacroOdds } from "./macro-odds";
-import { buttonClass } from "./ui";
+import { buttonClass, Chevron } from "./ui";
 
 type RunState =
   | { status: "idle" }
@@ -155,7 +155,10 @@ function SimulationResult({ result }: { result: FixResponse }) {
         </p>
       )}
       <details className="text-xs">
-        <summary className="cursor-pointer text-muted hover:text-fg">All program logs ({sim.logs.length})</summary>
+        <summary className="flex cursor-pointer items-center gap-1.5 text-muted hover:text-fg">
+          <Chevron />
+          All program logs ({sim.logs.length})
+        </summary>
         <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-all rounded bg-bg p-2 font-mono text-[11px] leading-relaxed text-muted">
           {sim.logs.join("\n") || "No logs returned."}
         </pre>
@@ -310,7 +313,8 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
           </ul>
           {scan.fixes.length > 1 && (
             <details className="group">
-              <summary className="cursor-pointer text-sm text-muted hover:text-fg">
+              <summary className="flex cursor-pointer items-center gap-1.5 text-sm text-muted hover:text-fg">
+                <Chevron />
                 More options ({scan.fixes.length - 1})
               </summary>
               <ul className="mt-2 space-y-2">

@@ -145,11 +145,15 @@ export function BoardView() {
                   </td>
                 </tr>
               ))}
-            {rows.map((m) => {
+            {rows.map((m, i) => {
               const risk = risks[m.symbol];
               const ev = headline(risk, m);
               return (
-                <tr key={m.symbol} className="border-t border-border hover:bg-surface-2">
+                <tr
+                  key={m.symbol}
+                  className="gg-enter border-t border-border transition-colors duration-150 hover:bg-surface-2"
+                  style={{ "--i": i } as React.CSSProperties}
+                >
                   <td className="px-4 py-2.5">
                     <Link href={`/m/${m.symbol}`} className={`block rounded ${focusRing}`}>
                       <span className="font-mono font-semibold">{m.symbol}</span>
@@ -175,21 +179,21 @@ export function BoardView() {
                     {risk === undefined ? (
                       <Skeleton className="ml-auto h-4 w-14" />
                     ) : ev && ev.samples > 0 ? (
-                      <>
+                      <span className="gg-reveal block">
                         <span className="font-mono">{pct(ev.max)}</span>
                         <span className="block text-xs text-muted">
                           {ev.samples} {ev.kind === "earnings" ? "reports" : "weekends"}
                         </span>
-                      </>
+                      </span>
                     ) : (
                       <span className="text-muted">n/a</span>
                     )}
                   </td>
                   <td className="px-3 py-2.5 text-right sm:px-4">
-                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeLong, m.maxLeverage, ev.samples) : "n/a"}
+                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : <span className="gg-reveal">{ev && ev.samples > 0 ? safeCell(ev.safeLong, m.maxLeverage, ev.samples) : "n/a"}</span>}
                   </td>
                   <td className="px-3 py-2.5 text-right sm:px-4">
-                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : ev && ev.samples > 0 ? safeCell(ev.safeShort, m.maxLeverage, ev.samples) : "n/a"}
+                    {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : <span className="gg-reveal">{ev && ev.samples > 0 ? safeCell(ev.safeShort, m.maxLeverage, ev.samples) : "n/a"}</span>}
                   </td>
                   <td className="hidden px-4 py-2.5 text-right font-mono text-muted md:table-cell">
                     {m.openInterestUsd !== null ? usd(m.openInterestUsd, true) : "n/a"}

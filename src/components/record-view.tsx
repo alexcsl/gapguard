@@ -61,14 +61,22 @@ function Headline({ e }: { e: PublicRecord }) {
   );
 }
 
-function EventCard({ e }: { e: PublicRecord }) {
+/** Two events can share a label (equity and commodity weekends close at different times), so name their markets. */
+function titleOf(e: PublicRecord, all: PublicRecord[]): string {
+  if (all.filter((x) => x.label === e.label).length < 2) return e.label;
+  const symbols = [...new Set(e.calls.map((c) => c.symbol))];
+  const shown = symbols.slice(0, 3).join(", ");
+  return `${e.label}: ${shown}${symbols.length > 3 ? ` and ${symbols.length - 3} more` : ""}`;
+}
+
+function EventCard({ e, title, index }: { e: PublicRecord; title: string; index: number }) {
   const flagged = e.calls.filter((c) => c.level !== "safe");
   const safeCount = e.calls.length - flagged.length;
   return (
-    <Panel className="overflow-hidden">
+    <Panel className="overflow-hidden" index={index}>
       <div className="space-y-1 border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold">{e.label}</h2>
+          <h2 className="font-semibold">{title}</h2>
           <span className="text-xs text-muted">{utcDateTime(e.startsAt)}</span>
         </div>
         <p className="text-xs text-muted">{statusText(e)}</p>
@@ -158,7 +166,7 @@ export function RecordView() {
         (state.events.length === 0 ? (
           <Panel className="p-4 text-sm text-muted">The first calls are recorded 48 hours before the next event.</Panel>
         ) : (
-          state.events.map((e) => <EventCard key={e.key} e={e} />)
+          state.events.map((e, i) => <EventCard key={e.key} e={e} title={titleOf(e, state.events)} index={i} />)
         ))}
       <div className="flex flex-wrap gap-3">
         <Link href="/#check" className={buttonClass.primary}>

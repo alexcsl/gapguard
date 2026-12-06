@@ -93,6 +93,12 @@ html .wallet-adapter-button {
   white-space: nowrap;
 }
 
+@media (max-width: 639px) {
+  html .wallet-adapter-button {
+    padding: 0 0.625rem;
+  }
+}
+
 html .wallet-adapter-button-trigger {
   background: var(--surface-2);
   color: var(--fg);
@@ -141,6 +147,103 @@ html .wallet-adapter-dropdown-list-item {
 
 html .wallet-adapter-dropdown-list-item:not([disabled]):hover {
   background: var(--surface-2);
+}
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+body {
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+
+a,
+button,
+summary {
+  transition:
+    color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    opacity 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+@keyframes gg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gg-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.gg-enter {
+  animation: gg-rise 280ms var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 45ms);
+}
+
+.gg-reveal {
+  animation: gg-fade 200ms var(--ease-out) both;
+}
+
+details[open] > :not(summary) {
+  animation: gg-rise 220ms var(--ease-out) both;
+}
+
+details > summary {
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details > summary .gg-chevron {
+  transition: transform 200ms var(--ease-out);
+}
+
+details[open] > summary .gg-chevron {
+  transform: rotate(90deg);
+}
+
+.gg-bar {
+  transition:
+    y 220ms var(--ease-out),
+    height 220ms var(--ease-out),
+    fill 220ms var(--ease-out);
+}
+
+.gg-glide {
+  transition: transform 220ms var(--ease-out);
+}
+
+.gg-shimmer {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: gg-shimmer 1.4s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

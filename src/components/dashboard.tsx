@@ -21,7 +21,7 @@ import {
 import { useNow } from "@/lib/web/use-now";
 import { useScan, type ScanState } from "@/lib/web/use-scan";
 import { PositionDetail } from "./position-detail";
-import { buttonClass, focusRing, LevelBadge, levelText, Panel, Skeleton } from "./ui";
+import { buttonClass, Chevron, focusRing, LevelBadge, levelText, Panel, Skeleton } from "./ui";
 
 const GRID =
   "md:grid md:grid-cols-[5.5rem_minmax(6.5rem,1fr)_minmax(6rem,0.9fr)_3.5rem_6rem_minmax(11rem,1.7fr)_minmax(8.5rem,1fr)_1.25rem] md:items-center md:gap-3";
@@ -42,12 +42,14 @@ function Header() {
 }
 
 function Row({
+  index,
   scan,
   wallet,
   open,
   onToggle,
   now,
 }: {
+  index: number;
   scan: WebPositionScan;
   wallet: string;
   open: boolean;
@@ -58,13 +60,13 @@ function Row({
   const w = scan.worst!;
   const id = `pos-${positionKey(p).replace(/[^a-zA-Z0-9-]/g, "-")}`;
   return (
-    <li id={id} className="scroll-mt-20 border-b border-border last:border-b-0">
+    <li id={id} className="gg-enter scroll-mt-20 border-b border-border last:border-b-0" style={{ "--i": index } as React.CSSProperties}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={`${id}-detail`}
         onClick={onToggle}
-        className={`grid w-full grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 px-4 py-3 text-left hover:bg-surface-2/60 ${GRID} ${focusRing} focus-visible:-outline-offset-2`}
+        className={`grid w-full cursor-pointer grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 px-4 py-3 text-left hover:bg-surface-2/60 ${GRID} ${focusRing} focus-visible:-outline-offset-2`}
       >
         <span className="order-2 justify-self-end md:order-none md:justify-self-start">
           <LevelBadge level={w.level} />
@@ -95,7 +97,7 @@ function Row({
         </span>
         <svg
           viewBox="0 0 16 16"
-          className={`hidden h-4 w-4 text-muted motion-safe:transition-transform md:block ${open ? "rotate-180" : ""}`}
+          className={`hidden h-4 w-4 text-muted transition-transform duration-200 md:block ${open ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
@@ -105,7 +107,7 @@ function Row({
         </svg>
       </button>
       {open && (
-        <div id={`${id}-detail`}>
+        <div id={`${id}-detail`} className="gg-reveal">
           <PositionDetail scan={scan} wallet={wallet} now={now} />
         </div>
       )}
@@ -126,7 +128,10 @@ function QuietList({ scans }: { scans: WebPositionScan[] }) {
     <Panel>
       <details>
         <summary className={`flex h-12 cursor-pointer items-center justify-between rounded-xl px-4 text-sm ${focusRing}`}>
-          <span className="font-semibold">Not at risk ({scans.length})</span>
+          <span className="flex items-center gap-2 font-semibold">
+            <Chevron className="text-muted" />
+            Not at risk ({scans.length})
+          </span>
           <span className="text-xs text-muted">Safe, no liquidation price, or no catalyst</span>
         </summary>
         <ul className="divide-y divide-border border-t border-border text-sm">
@@ -311,9 +316,9 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
             <SkeletonRows />
           ) : (
             <ul>
-              {atRisk.map((s) => {
+              {atRisk.map((s, i) => {
                 const key = positionKey(s.position);
-                return <Row key={key} scan={s} wallet={wallet} open={openKeys.has(key)} onToggle={() => toggle(key)} now={now} />;
+                return <Row key={key} index={i} scan={s} wallet={wallet} open={openKeys.has(key)} onToggle={() => toggle(key)} now={now} />;
               })}
             </ul>
           )}
@@ -333,7 +338,7 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
 
       <p className="text-xs text-muted">
         Liquidation prices come from Phoenix when it reports one, otherwise Gapguard estimates them. History uses Phoenix mark
-        candles (5m around CPI releases) and Nasdaq daily bars for older earnings. Not financial advice.
+        candles (30m around CPI releases) and Nasdaq daily bars for older earnings. Not financial advice.
       </p>
     </div>
   );

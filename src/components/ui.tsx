@@ -3,8 +3,8 @@ import type { RiskLevel } from "@/lib/types";
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const buttonClass = {
-  primary: `inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
-  secondary: `inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface-2 px-4 text-sm font-medium text-fg hover:bg-border disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
+  primary: `inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90 enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
+  secondary: `inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface-2 px-4 text-sm font-medium text-fg hover:bg-border enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
   ghost: `inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg ${focusRing}`,
 };
 
@@ -47,12 +47,32 @@ export const levelText: Record<RiskLevel, string> = {
 };
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <span className={`block animate-pulse rounded bg-surface-2 ${className}`} aria-hidden />;
+  return <span className={`gg-shimmer block rounded ${className}`} aria-hidden />;
 }
 
-export function Panel({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
+/** Rotates when its parent <details> opens. */
+export function Chevron({ className = "" }: { className?: string }) {
   return (
-    <section id={id} className={`rounded-xl border border-border bg-surface ${className}`}>
+    <svg viewBox="0 0 16 16" className={`gg-chevron h-3.5 w-3.5 shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M6 4l4 4-4 4" />
+    </svg>
+  );
+}
+
+export function Panel({
+  children,
+  className = "",
+  id,
+  index = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  id?: string;
+  /** Position in a list of panels, for the staggered entrance. */
+  index?: number;
+}) {
+  return (
+    <section id={id} className={`gg-enter rounded-xl border border-border bg-surface ${className}`} style={{ "--i": index } as React.CSSProperties}>
       {children}
     </section>
   );
