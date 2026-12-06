@@ -1,6 +1,6 @@
 import { PublicKey } from "@solana/web3.js";
 import { createPhoenixData, type PhoenixDataClient } from "@/lib/phoenix";
-import { DEFAULT_API_URL, PhoenixHttp } from "@/lib/phoenix/client";
+import { DEFAULT_API_URL, PHOENIX_PACER, PhoenixHttp } from "@/lib/phoenix/client";
 import { withSharedStats } from "@/lib/phoenix/shared-stats";
 import { redisConfigFromEnv, RedisStore } from "@/lib/store/redis";
 import { riskEngine } from "@/lib/risk";
@@ -33,7 +33,7 @@ export function sharedKv(): RedisStore | null {
 function singletons(): Singletons {
   store.__gapguard ??= {
     data: withSharedStats(createPhoenixData({ apiUrl: PHOENIX_API_URL }), sharedKv()),
-    http: new PhoenixHttp(PHOENIX_API_URL, (...args) => fetch(...args)),
+    http: new PhoenixHttp(PHOENIX_API_URL, (...args) => fetch(...args), PHOENIX_PACER),
   };
   return store.__gapguard;
 }

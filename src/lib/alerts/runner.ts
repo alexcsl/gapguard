@@ -58,11 +58,18 @@ export async function scanWalletResilient(
   wallet: string,
   now: Date,
   log: Log,
+  deadline?: number,
 ): Promise<{ scan: WalletScan; failedSymbols: string[] }> {
-  const positions = await data.loadPositions(wallet);
+  const positions = (await data.loadPositions(wallet)).sort(
+    (a, b) => Math.abs(b.size * b.markPrice) - Math.abs(a.size * a.markPrice),
+  );
   const scans: PositionScan[] = [];
   const failedSymbols: string[] = [];
   for (const p of positions) {
+    if (deadline !== undefined && Date.now() > deadline) {
+      log(`scan ${shortWallet(wallet)} stopped at the time budget, ${positions.length - scans.length - failedSymbols.length} positions left for the next tick`);
+      break;
+    }
     try {
       scans.push(...(await scanPositions(data, [p], { now })));
     } catch (err) {
@@ -106,7 +113,7 @@ export async function runTick(deps: TickDeps): Promise<TickResult> {
 async function alertWallet(deps: TickDeps, now: Date, wallet: string, walletSubs: Subscription[], result: TickResult): Promise<void> {
   let scan: WalletScan;
   try {
-    const res = await scanWalletResilient(deps.data, wallet, now, deps.log);
+    const res = await scanWalletResilient(deps.data, wallet, now, deps.log, deps.deadline);
     scan = res.scan;
     if (res.failedSymbols.length) result.failed++;
   } catch (err) {

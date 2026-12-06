@@ -10,7 +10,7 @@ import {
   withinHorizon,
   type EarningsTime,
 } from "./catalysts";
-import { DEFAULT_API_URL, PhoenixHttp, type FetchFn, type MarketConfig } from "./client";
+import { DEFAULT_API_URL, PHOENIX_PACER, PhoenixHttp, type FetchFn, type MarketConfig } from "./client";
 import { POST_WINDOW_MS, phoenixSample, summarize, type DetailedGapStats, type GapSample } from "./gaps";
 import { MACRO_EVENTS } from "./macro";
 import { dailyEarningsGap, nasdaqDailyBars, nasdaqPastEarningsDates } from "./nasdaq";
@@ -40,7 +40,11 @@ function conventionalTime(market: MarketConfig): EarningsTime {
 }
 
 export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataClient {
-  const http = new PhoenixHttp(opts.apiUrl ?? DEFAULT_API_URL, opts.fetch ?? ((...args) => fetch(...args)));
+  const http = new PhoenixHttp(
+    opts.apiUrl ?? DEFAULT_API_URL,
+    opts.fetch ?? ((...args) => fetch(...args)),
+    opts.fetch ? undefined : PHOENIX_PACER,
+  );
   const now = opts.now ?? Date.now;
   const useNasdaq = opts.nasdaq ?? true;
 

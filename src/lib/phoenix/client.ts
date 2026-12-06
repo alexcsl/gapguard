@@ -99,16 +99,47 @@ export class TtlCache {
   }
 }
 
+/** Token bucket: a short burst, then one request per refill. Steady pacing gets more through Phoenix than retrying 429s. */
+export class Pacer {
+  private tokens: number;
+  private last = Date.now();
+
+  constructor(
+    private readonly refillMs: number,
+    private readonly burst = 1,
+  ) {
+    this.tokens = burst;
+  }
+
+  async wait(): Promise<void> {
+    for (;;) {
+      const now = Date.now();
+      this.tokens = Math.min(this.burst, this.tokens + (now - this.last) / this.refillMs);
+      this.last = now;
+      if (this.tokens >= 1) {
+        this.tokens -= 1;
+        return;
+      }
+      await sleep((1 - this.tokens) * this.refillMs);
+    }
+  }
+}
+
+/** One bucket per process for every Phoenix API caller. Phoenix sustains about 60 requests a minute with a small burst. */
+export const PHOENIX_PACER = new Pacer(1_100, 8);
+
 export class PhoenixHttp {
   readonly cache = new TtlCache();
 
   constructor(
     private readonly apiUrl: string,
     private readonly fetchFn: FetchFn,
+    private readonly pacer?: Pacer,
   ) {}
 
   async json<T>(url: string, init?: RequestInit): Promise<T> {
     for (let attempt = 0; ; attempt++) {
+      if (this.pacer && url.startsWith(this.apiUrl)) await this.pacer.wait();
       const res = await this.fetchFn(url, init);
       if (res.status === 429 && attempt < MAX_RETRIES) {
         const retryAfter = Number(res.headers.get("retry-after"));
