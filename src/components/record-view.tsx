@@ -148,7 +148,7 @@ export function RecordView() {
   return (
     <div className="space-y-6 pt-8">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Track record</h1>
+        <h1 className="text-3xl font-semibold tracking-tighter sm:text-4xl">Track record</h1>
         <p className="max-w-2xl text-sm text-muted text-pretty">
           Before each event, Gapguard records its verdict on every known Phoenix trader position that faces it. Once the event is over, it
           compares the worst Phoenix mark with the liquidation price recorded beforehand. Calls are never edited afterwards, and wallets are

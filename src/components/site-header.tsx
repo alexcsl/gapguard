@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 import { WalletButton } from "./wallet-button";
 
@@ -15,20 +16,7 @@ export function SiteHeader() {
           </svg>
           <span className="sr-only sm:not-sr-only">Gapguard</span>
         </Link>
-        <nav className="flex items-center text-sm text-muted sm:ml-2">
-          <Link
-            href="/board"
-            className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Markets
-          </Link>
-          <Link
-            href="/record"
-            className="inline-flex h-10 items-center rounded-md px-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Record
-          </Link>
-        </nav>
+        <NavLinks />
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <ThemeToggle />
           <WalletButton />

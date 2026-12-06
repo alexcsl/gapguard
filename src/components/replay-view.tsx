@@ -93,7 +93,7 @@ export function ReplayView() {
   return (
     <div className="space-y-5 pt-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Replay an earnings gap</h1>
+        <h1 className="text-3xl font-semibold tracking-tighter sm:text-4xl">Replay an earnings gap</h1>
         <p className="max-w-2xl text-sm text-muted">
           A simulated 10x position opened at the last Phoenix mark before the report, played through the hourly mark price.
           Compare the original with the fixes Gapguard would have offered before the close.

@@ -100,7 +100,7 @@ export function MarketView({ symbol }: { symbol: string }) {
           <Link href="/board" className={`text-sm text-muted hover:text-fg ${focusRing}`}>
             Markets
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          <h1 className="mt-1 text-3xl font-semibold tracking-tighter sm:text-4xl">
             <span className="font-mono">{d.symbol}</span> {d.name && <span className="text-muted">{d.name}</span>}
           </h1>
         </div>
