@@ -34,7 +34,7 @@ export default async function WalletPage({ params, searchParams }: Props) {
   if (!parsed) {
     return (
       <Panel className="mt-10 space-y-3 p-6">
-        <h1 className="font-semibold">That is not a Solana wallet address</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">That is not a Solana wallet address</h1>
         <p className="break-all font-mono text-sm text-muted">{wallet}</p>
         <Link href="/" className={buttonClass.secondary}>
           Enter another address

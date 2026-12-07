@@ -90,6 +90,31 @@ export function ReplayView() {
 
   const choose = (e: ReplayEvent) => router.replace(`${pathname}?e=${e.id}`, { scroll: false });
 
+  useEffect(() => {
+    if (!data) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (e.key === " ") {
+        if (target?.closest("button, a")) return;
+        e.preventDefault();
+        if (playing) setPlaying(false);
+        else play();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setPlaying(false);
+        setCursor((c) => Math.max(0, c - 1));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setPlaying(false);
+        setCursor((c) => Math.min(end, c + 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [data, playing, play, end]);
+
   return (
     <div className="space-y-5 pt-6">
       <div className="space-y-1">
@@ -100,15 +125,14 @@ export function ReplayView() {
         </p>
       </div>
 
-      <div role="radiogroup" aria-label="Event" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div role="group" aria-label="Event" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {REPLAY_EVENTS.map((e) => {
           const active = e.id === selected.id;
           return (
             <button
               key={e.id}
               type="button"
-              role="radio"
-              aria-checked={active}
+              aria-pressed={active}
               onClick={() => choose(e)}
               className={`rounded-lg border p-3 text-left ${focusRing} ${active ? "border-accent bg-surface" : "border-border bg-surface/50 hover:bg-surface"}`}
             >
@@ -133,9 +157,9 @@ export function ReplayView() {
 
       {load.status === "error" && (
         <Panel className="space-y-3 p-4">
-          <p className="font-semibold text-danger" role="alert">
+          <h2 className="font-semibold text-danger" role="alert">
             Could not load this replay
-          </p>
+          </h2>
           <p className="text-sm">{load.message}</p>
           <button type="button" className={buttonClass.secondary} onClick={() => setAttempt((a) => a + 1)}>
             Try again
@@ -148,9 +172,9 @@ export function ReplayView() {
           <Panel className="overflow-hidden">
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border px-4 py-3">
               <div>
-                <p className="font-semibold">
+                <h2 className="font-semibold">
                   {data.event.symbol} earnings, {shortDate(`${data.event.date}T12:00:00Z`)} after close
-                </p>
+                </h2>
                 <p className="text-xs text-muted">
                   {usd(data.notional)} {data.event.side} at {data.leverage}x, entered {utcDateTime(data.entry.t + 3_600_000)} at{" "}
                   {price(data.entry.price)}. Worst move{" "}
@@ -215,7 +239,7 @@ export function ReplayView() {
 
           <Panel className="overflow-hidden">
             <div className="border-b border-border px-4 py-3" aria-live="polite">
-              <p className="font-semibold">{cursor >= end ? summary(data) : "Press Play to run the event"}</p>
+              <h2 className="font-semibold">{cursor >= end ? summary(data) : "Press Play to run the event"}</h2>
               <p className="text-xs text-muted">
                 Fixes are the ones Gapguard computes from history before the event ({data.historySamples} past earnings on record).
                 Times are the start of the 1h candle that crossed the level.

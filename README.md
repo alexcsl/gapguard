@@ -18,13 +18,13 @@ Live: https://gapguard-vert.vercel.app (markets: [/board](https://gapguard-vert.
 
 Phoenix lists 52 equity and 4 commodity perps that trade around the clock while the underlying market sleeps. When a company reports after the close, or the market reopens after a weekend, the price can jump further in one candle than a leveraged position can absorb. Stop-losses and liquidation alerts react after the move, which is too late in a gap.
 
-On Phoenix, in the first hours after earnings this week:
+On Phoenix, in the first hours after earnings last week:
 
 | Market | Report | Worst mark move |
 |---|---|---|
 | CRDO | Dec 1, after close | -13.0% |
-| MRVL | Dec 1, after close | -9.4% |
-| SNOW | Dec 2, after close | +13.0% |
+| MRVL | Dec 1, after close | -8.8% |
+| SNOW | Dec 2, after close | +11.3% |
 | CRM | Dec 2, after close | -13.0% within one hour |
 
 At 10x with Phoenix's default maintenance margin, a position is liquidated after roughly a 5% adverse move. Every one of these events would have liquidated max-leverage traders on the wrong side.

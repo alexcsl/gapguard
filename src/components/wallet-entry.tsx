@@ -65,7 +65,7 @@ export function WalletEntry() {
             }}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
-            className={`h-11 w-full min-w-0 shrink-0 sm:flex-1 sm:shrink rounded-lg border bg-bg px-3 font-mono text-sm placeholder:text-faint ${error ? "border-danger" : "border-border-strong"} ${focusRing}`}
+            className={`h-11 w-full min-w-0 shrink-0 sm:flex-1 sm:shrink rounded-lg border bg-bg px-3 font-mono text-sm placeholder:text-faint ${error ? "border-danger" : "border-border-control"} ${focusRing}`}
           />
           <button type="submit" className={`${buttonClass.primary} h-11`} disabled={pending}>
             {pending ? "Opening..." : "Check positions"}

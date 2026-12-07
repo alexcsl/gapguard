@@ -10,6 +10,7 @@
   --surface-2: #1a1e26;
   --border: #262b35;
   --border-strong: #353b48;
+  --border-control: #636c7e;
   --fg: #e7e9ee;
   --muted: #9aa2b1;
   --faint: #848c9b;
@@ -31,6 +32,7 @@
   --surface-2: #f0f2f5;
   --border: #dfe3e9;
   --border-strong: #c9cfd8;
+  --border-control: #7c8494;
   --fg: #14171d;
   --muted: #525b69;
   --faint: #646c79;
@@ -51,6 +53,7 @@
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
@@ -82,6 +85,11 @@ body {
   background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
+:where(a, button, summary, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 html .wallet-adapter-button {
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   font-size: 0.875rem;
@@ -102,7 +110,7 @@ html .wallet-adapter-button {
 html .wallet-adapter-button-trigger {
   background: var(--surface-2);
   color: var(--fg);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
 }
 
 html .wallet-adapter-button:not([disabled]):hover {
@@ -298,19 +306,8 @@ details[open] > summary .gg-chevron {
   box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--bg) 80%, #000);
 }
 
-@keyframes gg-page {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 .gg-page {
-  animation: gg-page 420ms var(--ease-out) both;
+  animation: gg-fade 200ms var(--ease-out) both;
 }
 
 .gg-nav::after {
@@ -336,7 +333,13 @@ details[open] > summary .gg-chevron {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .gg-pulse,
+  .gg-shimmer {
+    animation: none !important;
   }
 
   .gg-split {

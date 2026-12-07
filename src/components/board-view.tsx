@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MIN_SAMPLES_FOR_HIT_RATE } from "@/lib/types";
 import type { BoardMarket, BoardResponse } from "@/lib/web/api-types";
 import type { EventRisk, MarketRisk } from "@/lib/web/market";
-import { countdown, pct, shortDate, usd } from "@/lib/web/format";
+import { countdown, shortDate, signedPct, usd } from "@/lib/web/format";
 import { useNow } from "@/lib/web/use-now";
 import { Panel, Skeleton, buttonClass, focusRing } from "./ui";
 
@@ -21,11 +21,24 @@ function priority(m: BoardMarket): number {
 
 function headline(risk: Risk | undefined, m: BoardMarket): EventRisk | null {
   if (!risk || risk === "error") return null;
-  const kind = m.assetClass === "commodities" ? "weekend" : "earnings";
-  return risk.events.find((e) => e.kind === kind) ?? null;
+  if (m.assetClass === "commodities") {
+    return risk.events.find((e) => e.kind === "weekend") ?? null;
+  }
+  const earnings = risk.events.find((e) => e.kind === "earnings") ?? null;
+  if (m.nextEarnings && earnings && earnings.samples > 0) return earnings;
+  return risk.events.find((e) => e.kind === "weekend") ?? earnings;
 }
 
-function safeCell(lev: number, max: number, samples: number) {
+function worstSignedMove(ev: EventRisk): number {
+  let worst = 0;
+  for (const m of ev.moves) {
+    if (Math.abs(m.move) > Math.abs(worst)) worst = m.move;
+  }
+  return worst;
+}
+
+function safeCell(lev: number | null, max: number, samples: number) {
+  if (lev === null) return <span className="font-mono text-danger">none</span>;
   const tone = samples < MIN_SAMPLES_FOR_HIT_RATE ? "text-faint" : lev >= max ? "text-safe" : lev <= max / 3 ? "text-danger" : "text-warn";
   return <span className={`font-mono ${tone}`}>{lev.toFixed(1)}x</span>;
 }
@@ -81,8 +94,8 @@ export function BoardView() {
 
   const loaded = Object.keys(risks).length;
   const tabs: [Filter, string][] = [
-    ["equities", "All equities"],
-    ["soon", "Earnings in 14 days"],
+    ["equities", "Equities"],
+    ["soon", "Earnings in 14d"],
     ["commodities", "Commodities"],
   ];
 
@@ -97,14 +110,14 @@ export function BoardView() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-lg bg-surface-2 p-1" role="group" aria-label="Filter">
+        <div className="flex max-w-full overflow-x-auto rounded-lg bg-surface-2 p-1" role="group" aria-label="Filter">
           {tabs.map(([key, label]) => (
             <button
               key={key}
               type="button"
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
-              className={`h-9 rounded-md px-3 text-sm font-medium ${filter === key ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"} ${focusRing}`}
+              className={`h-9 shrink-0 whitespace-nowrap rounded-md px-2.5 text-sm sm:px-3 font-medium ${filter === key ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"} ${focusRing}`}
             >
               {label}
             </button>
@@ -127,11 +140,11 @@ export function BoardView() {
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-muted">
             <tr>
-              <th scope="col" className="px-4 py-2 font-medium">Market</th>
+              <th scope="col" className="px-3 py-2 font-medium sm:px-4">Market</th>
               <th scope="col" className="hidden px-4 py-2 font-medium sm:table-cell">Next catalyst</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Worst move</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Safe long</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">Safe short</th>
+              <th scope="col" className="px-2.5 py-2 text-right font-medium sm:px-4">Worst move</th>
+              <th scope="col" className="px-2.5 py-2 text-right font-medium sm:px-4">Safe long</th>
+              <th scope="col" className="px-2.5 py-2 text-right font-medium sm:px-4">Safe short</th>
               <th scope="col" className="hidden px-4 py-2 text-right font-medium md:table-cell">Open interest</th>
             </tr>
           </thead>
@@ -151,13 +164,13 @@ export function BoardView() {
               return (
                 <tr
                   key={m.symbol}
-                  className="gg-enter border-t border-border transition-colors duration-150 hover:bg-surface-2"
+                  className="gg-enter relative border-t border-border transition-colors duration-150 hover:bg-surface-2 focus-within:bg-surface-2"
                   style={{ "--i": i } as React.CSSProperties}
                 >
-                  <td className="px-4 py-2.5">
-                    <Link href={`/m/${m.symbol}`} className={`block rounded ${focusRing}`}>
+                  <td className="px-3 py-2.5 sm:px-4">
+                    <Link href={`/m/${m.symbol}`} className={`block rounded after:absolute after:inset-0 after:z-[1] ${focusRing}`}>
                       <span className="font-mono font-semibold">{m.symbol}</span>
-                      <span className="block max-w-48 truncate text-xs text-muted">{m.name}</span>
+                      <span className="block max-w-28 truncate text-xs text-muted sm:max-w-48">{m.name}</span>
                       {m.nextEarnings && (
                         <span className="block text-xs text-muted sm:hidden">Earnings {shortDate(m.nextEarnings)}</span>
                       )}
@@ -175,12 +188,12 @@ export function BoardView() {
                       <span className="text-muted">Weekend close</span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right sm:px-4">
+                  <td className="px-2.5 py-2.5 text-right sm:px-4">
                     {risk === undefined ? (
                       <Skeleton className="ml-auto h-4 w-14" />
                     ) : ev && ev.samples > 0 ? (
                       <span className="gg-reveal block">
-                        <span className="font-mono">{pct(ev.max)}</span>
+                        <span className="font-mono">{signedPct(worstSignedMove(ev))}</span>
                         <span className="block text-xs text-muted">
                           {ev.samples} {ev.kind === "earnings" ? "reports" : "weekends"}
                         </span>
@@ -189,10 +202,10 @@ export function BoardView() {
                       <span className="text-muted">n/a</span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right sm:px-4">
+                  <td className="px-2.5 py-2.5 text-right sm:px-4">
                     {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : <span className="gg-reveal">{ev && ev.samples > 0 ? safeCell(ev.safeLong, m.maxLeverage, ev.samples) : "n/a"}</span>}
                   </td>
-                  <td className="px-3 py-2.5 text-right sm:px-4">
+                  <td className="px-2.5 py-2.5 text-right sm:px-4">
                     {risk === undefined ? <Skeleton className="ml-auto h-4 w-10" /> : <span className="gg-reveal">{ev && ev.samples > 0 ? safeCell(ev.safeShort, m.maxLeverage, ev.samples) : "n/a"}</span>}
                   </td>
                   <td className="hidden px-4 py-2.5 text-right font-mono text-muted md:table-cell">

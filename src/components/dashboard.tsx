@@ -48,6 +48,7 @@ function Row({
   open,
   onToggle,
   now,
+  onFixed,
 }: {
   index: number;
   scan: WebPositionScan;
@@ -55,6 +56,7 @@ function Row({
   open: boolean;
   onToggle: () => void;
   now: number | null;
+  onFixed: () => void;
 }) {
   const p = scan.position;
   const w = scan.worst!;
@@ -68,8 +70,18 @@ function Row({
         onClick={onToggle}
         className={`grid w-full cursor-pointer grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 px-4 py-3 text-left hover:bg-surface-2/60 ${GRID} ${focusRing} focus-visible:-outline-offset-2`}
       >
-        <span className="order-2 justify-self-end md:order-none md:justify-self-start">
+        <span className="order-2 inline-flex items-center gap-2 justify-self-end md:order-none md:justify-self-start">
           <LevelBadge level={w.level} />
+          <svg
+            viewBox="0 0 16 16"
+            className={`h-4 w-4 text-muted transition-transform duration-200 md:hidden ${open ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden
+          >
+            <path d="M4 6l4 4 4-4" />
+          </svg>
         </span>
         <span className="order-1 min-w-0 md:order-none">
           <span className="font-mono font-semibold">{p.symbol}</span>{" "}
@@ -92,7 +104,7 @@ function Row({
           <span className="block truncate">{w.catalyst.label}</span>
           <span className="block text-xs text-muted">{now === null ? " " : countdown(w.catalyst.startsAt, w.catalyst.endsAt, now)}</span>
         </span>
-        <span className="order-7 justify-self-end text-xs md:order-none md:justify-self-start md:text-sm">
+        <span className="order-7 col-span-2 text-xs text-muted md:order-none md:col-span-1 md:text-sm md:text-fg">
           {hitRateText(w.historicalHitRate, w.stats, w.distanceToLiq)}
         </span>
         <svg
@@ -108,7 +120,7 @@ function Row({
       </button>
       {open && (
         <div id={`${id}-detail`} className="gg-reveal">
-          <PositionDetail scan={scan} wallet={wallet} now={now} />
+          <PositionDetail scan={scan} wallet={wallet} now={now} onFixed={onFixed} />
         </div>
       )}
     </li>
@@ -127,7 +139,7 @@ function QuietList({ scans }: { scans: WebPositionScan[] }) {
   return (
     <Panel>
       <details>
-        <summary className={`flex h-12 cursor-pointer items-center justify-between rounded-xl px-4 text-sm ${focusRing}`}>
+        <summary className={`flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl px-4 py-2.5 text-sm ${focusRing}`}>
           <span className="flex items-center gap-2 font-semibold">
             <Chevron className="text-muted" />
             Not at risk ({scans.length})
@@ -232,7 +244,7 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="text-xs text-muted">{isOwn ? "Your connected wallet" : "Watching wallet"}</p>
-          <h1 className="flex items-center gap-2 font-mono text-lg font-semibold">
+          <h1 className="flex items-center gap-2 font-mono text-xl font-semibold tracking-tight sm:text-2xl">
             <span className="sm:hidden">{shortAddress(wallet)}</span>
             <span className="hidden truncate sm:inline">{wallet}</span>
           </h1>
@@ -277,9 +289,9 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
       {state.status === "error" && (
         <Panel className="space-y-3 border-danger/40 p-4" >
           <div role="alert" className="space-y-1">
-            <p className="font-semibold text-danger">
+            <h2 className="font-semibold text-danger">
               {state.code === "no_account" ? "No Phoenix account" : state.code === "rate_limited" ? "Rate limited by Phoenix" : "Scan failed"}
-            </p>
+            </h2>
             <p className="text-sm">{state.message}</p>
             {state.partial.length > 0 && <p className="text-sm text-muted">Showing the {state.partial.length} positions checked before the error.</p>}
           </div>
@@ -296,7 +308,7 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
 
       {state.status === "done" && positions.length === 0 && (
         <Panel className="space-y-2 p-6 text-center">
-          <p className="font-semibold">No open positions</p>
+          <h2 className="font-semibold">No open positions</h2>
           <p className="text-sm text-muted">This wallet has a Phoenix account but no open perp positions right now.</p>
           <div className="flex justify-center gap-2 pt-2">
             <Link className={buttonClass.secondary} href="/replay">
@@ -311,6 +323,7 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
 
       {(atRisk.length > 0 || (loading && positions.length === 0)) && (
         <Panel className="overflow-hidden">
+          <h2 className="sr-only">At-risk positions</h2>
           <Header />
           {atRisk.length === 0 ? (
             <SkeletonRows />
@@ -318,7 +331,7 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
             <ul>
               {atRisk.map((s, i) => {
                 const key = positionKey(s.position);
-                return <Row key={key} index={i} scan={s} wallet={wallet} open={openKeys.has(key)} onToggle={() => toggle(key)} now={now} />;
+                return <Row key={key} index={i} scan={s} wallet={wallet} open={openKeys.has(key)} onToggle={() => toggle(key)} now={now} onFixed={retry} />;
               })}
             </ul>
           )}
@@ -327,7 +340,7 @@ export function Dashboard({ wallet, initialSymbol }: { wallet: string; initialSy
 
       {state.status === "done" && positions.length > 0 && atRisk.length === 0 && (
         <Panel className="space-y-1 p-6 text-center">
-          <p className="font-semibold">Nothing at risk in the next {state.scan.horizonDays} days</p>
+          <h2 className="font-semibold">Nothing at risk in the next {state.scan.horizonDays} days</h2>
           <p className="text-sm text-muted">
             No position is close enough to liquidation for a scheduled catalyst to reach it, based on each market&apos;s history.
           </p>

@@ -102,7 +102,7 @@ export function AutopilotCard({ scan, wallet }: { scan: WebPositionScan; wallet:
   const unsentSignature = order?.status === "stood_down" || order?.status === "expired" || order?.status === "failed";
 
   return (
-    <div className="space-y-3 rounded-lg border border-accent/40 bg-bg p-3 sm:p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-bg p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">Autopilot</p>
         {order && <span className={`text-xs font-medium ${armed ? "text-safe" : "text-muted"}`}>{STATUS_TEXT[order.status]}</span>}
@@ -151,7 +151,7 @@ export function AutopilotCard({ scan, wallet }: { scan: WebPositionScan; wallet:
             <label className="flex items-center gap-2 text-sm">
               <span className="text-muted">Cut</span>
               <select
-                className="rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-sm"
+                className="rounded-md border border-border-control bg-surface px-2 py-1.5 font-mono text-sm"
                 value={cut}
                 onChange={(e) => setCut(Number(e.target.value))}
                 disabled={busy}

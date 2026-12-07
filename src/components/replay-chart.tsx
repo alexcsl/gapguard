@@ -96,14 +96,20 @@ export function ReplayChart({ data, cursor }: { data: ReplayResponse; cursor: nu
             Earnings window
           </text>
 
-          {ticks.map((p) => (
-            <g key={p}>
-              <line x1={M.left} x2={M.left + innerW} y1={y(p)} y2={y(p)} stroke="var(--border)" strokeWidth={1} />
-              <text x={M.left + innerW + 6} y={y(p) + 3} className="fill-faint font-mono text-[10px]">
-                {price(p)}
-              </text>
-            </g>
-          ))}
+          {ticks.map((p) => {
+            const ty = y(p);
+            const hideLabel = labels.some((l) => Math.abs(l.y - ty) < 14);
+            return (
+              <g key={p}>
+                <line x1={M.left} x2={M.left + innerW} y1={ty} y2={ty} stroke="var(--border)" strokeWidth={1} />
+                {!hideLabel && (
+                  <text x={M.left + innerW + 6} y={ty + 3} className="fill-faint font-mono text-[10px]">
+                    {price(p)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
           {timeTicks.map((b) => {
             const d = new Date(b.t);
             const h = d.getUTCHours();
@@ -123,7 +129,7 @@ export function ReplayChart({ data, cursor }: { data: ReplayResponse; cursor: nu
               y2={y(b.l)}
               stroke="var(--muted)"
               strokeWidth={Math.max(1, Math.min(4, barW * 0.5))}
-              opacity={0.35}
+              opacity={0.6}
             />
           ))}
           <path d={path} fill="none" stroke="var(--fg)" strokeWidth={1.75} strokeLinejoin="round" />
@@ -164,14 +170,29 @@ export function ReplayChart({ data, cursor }: { data: ReplayResponse; cursor: nu
             );
           })}
 
-          {cursor >= entry.index && (
-            <g transform={`translate(${x(entry.t) + barW / 2},${y(entry.price)})`}>
-              <circle r={4} fill="var(--accent)" />
-              <text x={-6} y={-8} textAnchor="end" className="fill-fg text-[10px]">
-                Entry {price(entry.price)}
-              </text>
-            </g>
-          )}
+          {cursor >= entry.index && (() => {
+            const ex = x(entry.t) + barW / 2;
+            const ey = y(entry.price);
+            const placeRight = ex - M.left < 96;
+            const lx = placeRight ? Math.min(M.left + innerW - 4, ex + 6) : Math.max(M.left + 4, ex - 6);
+            const ly = Math.min(M.top + innerH - 4, Math.max(M.top + 12, ey - 8 < M.top + 12 ? ey + 14 : ey - 8));
+            return (
+              <g>
+                <circle cx={ex} cy={ey} r={4} fill="var(--accent)" />
+                <text
+                  x={lx}
+                  y={ly}
+                  textAnchor={placeRight ? "start" : "end"}
+                  stroke="var(--surface)"
+                  strokeWidth={3}
+                  paintOrder="stroke"
+                  className="fill-fg font-mono text-[10px]"
+                >
+                  Entry {price(entry.price)}
+                </text>
+              </g>
+            );
+          })()}
           {shown.length > 0 && (
             <line
               x1={x(shown[shown.length - 1].t) + barW / 2}

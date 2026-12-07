@@ -6,10 +6,10 @@ import { Panel, focusRing } from "@/components/ui";
 import { WalletEntry } from "@/components/wallet-entry";
 
 const EVIDENCE = [
-  { symbol: "CRDO", date: "Dec 1", move: -13.0, note: null, hit: "10x longs" },
-  { symbol: "MRVL", date: "Dec 1", move: -9.4, note: null, hit: "10x longs" },
-  { symbol: "SNOW", date: "Dec 2", move: 13.0, note: null, hit: "10x shorts" },
-  { symbol: "CRM", date: "Dec 2", move: -13.0, note: "within one hour", hit: "10x longs" },
+  { id: "CRDO-2026-12-01", symbol: "CRDO", date: "Dec 1", move: -13.0, note: null, hit: "10x longs" },
+  { id: "MRVL-2026-12-01", symbol: "MRVL", date: "Dec 1", move: -8.8, note: null, hit: "10x longs" },
+  { id: "SNOW-2026-12-02", symbol: "SNOW", date: "Dec 2", move: 11.3, note: null, hit: "10x shorts" },
+  { id: "CRM-2026-12-02", symbol: "CRM", date: "Dec 2", move: -13.0, note: "within one hour", hit: "10x longs" },
 ];
 
 const TRADER_WALLET = "GJgwbyn1KqzzraMFYWCiXKjC6hoTAnvU2bE2XKWMwD36";
@@ -45,8 +45,7 @@ export default function Home() {
       <section className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16">
         <div className="space-y-8">
           <div className="space-y-5">
-            <p className="gg-enter inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-3 py-1 text-xs text-muted">
-              <span className="gg-pulse h-1.5 w-1.5 rounded-full bg-safe" aria-hidden />
+            <p className="gg-enter font-mono text-xs uppercase tracking-[0.18em] text-faint">
               Gap protection for Phoenix perps, priced with Kalshi odds
             </p>
             <SplitHeadline className="max-w-[21ch] text-4xl font-semibold leading-[1.05] tracking-tighter text-balance sm:text-5xl lg:text-[3.25rem]">
@@ -82,7 +81,7 @@ export default function Home() {
       <Reveal as="section" className="space-y-8">
         <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-faint">This week on Phoenix</p>
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-faint">Last week on Phoenix</p>
             <h2 className="max-w-[24ch] text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               Four reports. Four gaps wider than a 10x liquidation.
             </h2>
@@ -97,10 +96,15 @@ export default function Home() {
             <div
               key={e.symbol}
               data-reveal
-              className={`space-y-3 border-border px-1 py-6 sm:px-6 ${i % 2 === 1 ? "border-l pl-5" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:pl-6" : ""}`}
+              className={`group relative space-y-3 border-border px-2 py-6 transition-colors hover:bg-surface/60 sm:px-6 ${i % 2 === 1 ? "border-l pl-5" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:pl-6" : ""}`}
             >
               <dt className="flex items-baseline justify-between gap-2 text-xs text-muted">
-                <span className="font-mono text-sm font-semibold text-fg">{e.symbol}</span>
+                <Link
+                  href={`/replay?e=${e.id}`}
+                  className={`rounded font-mono text-sm font-semibold text-fg after:absolute after:inset-0 group-hover:text-accent ${focusRing}`}
+                >
+                  {e.symbol}
+                </Link>
                 <span>{e.date}, after close</span>
               </dt>
               <dd className={`font-mono text-4xl font-semibold tracking-tight sm:text-5xl ${e.move < 0 ? "text-danger" : "text-safe"}`}>

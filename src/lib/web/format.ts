@@ -2,7 +2,6 @@ import type { CatalystKind, GapStats, RiskAssessment } from "@/lib/types";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 export function pct(x: number | null | undefined, digits = 1): string {
   if (x === null || x === undefined || !Number.isFinite(x)) return "n/a";
@@ -11,6 +10,7 @@ export function pct(x: number | null | undefined, digits = 1): string {
 
 export function signedPct(x: number, digits = 1): string {
   const s = (Math.abs(x) * 100).toFixed(digits);
+  if (Number(s) === 0) return `${s}%`;
   return `${x < 0 ? "-" : "+"}${s}%`;
 }
 
@@ -22,10 +22,13 @@ export function price(x: number | null | undefined): string {
 
 export function usd(x: number, compact = false): string {
   if (!Number.isFinite(x)) return "n/a";
-  if (compact && Math.abs(x) >= 10_000) {
-    return `$${Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(x)}`;
+  const abs = Math.abs(x);
+  const sign = x < 0 ? "-" : "";
+  if (compact && abs >= 10_000) {
+    return `${sign}$${Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(abs)}`;
   }
-  return `$${x.toLocaleString("en-US", { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 2 })}`;
+  const formatted = abs.toLocaleString("en-US", { maximumFractionDigits: abs >= 100 ? 0 : 2 });
+  return `${formatted === "0" ? "" : sign}$${formatted}`;
 }
 
 export function units(x: number): string {
@@ -44,14 +47,16 @@ export function shortAddress(a: string): string {
 
 export function duration(ms: number): string {
   const abs = Math.abs(ms);
-  if (abs < HOUR) return `${Math.max(1, Math.round(abs / MINUTE))}m`;
-  if (abs < DAY) {
-    const h = Math.floor(abs / HOUR);
-    const m = Math.round((abs % HOUR) / MINUTE);
+  const totalMin = Math.round(abs / MINUTE);
+  if (totalMin < 60) return `${Math.max(1, totalMin)}m`;
+  if (totalMin < 24 * 60) {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
     return m ? `${h}h ${m}m` : `${h}h`;
   }
-  const d = Math.floor(abs / DAY);
-  const h = Math.round((abs % DAY) / HOUR);
+  const totalHours = Math.round(abs / HOUR);
+  const d = Math.floor(totalHours / 24);
+  const h = totalHours % 24;
   return h ? `${d}d ${h}h` : `${d}d`;
 }
 

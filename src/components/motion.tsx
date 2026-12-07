@@ -54,15 +54,21 @@ export function Reveal({ children, className = "", as: Tag = "div" }: { children
     if (!el) return;
     const items = el.querySelectorAll<HTMLElement>("[data-reveal]");
     if (reduced() || items.length === 0) return;
-    utils.set(items, { opacity: 0, y: 18 });
+    const hidden = Array.from(items).filter((item) => {
+      const r = item.getBoundingClientRect();
+      return r.top >= window.innerHeight || r.bottom <= 0;
+    });
+    if (hidden.length === 0) return;
+    utils.set(hidden, { opacity: 0, y: 18 });
     let anim: ReturnType<typeof animate> | undefined;
-    const stop = whenVisible(el, () => {
-      anim = animate(items, { opacity: 1, y: 0, duration: 800, delay: stagger(70), ease: "out(3)" });
+    const trigger = hidden.length === items.length ? el : hidden[0];
+    const stop = whenVisible(trigger, () => {
+      anim = animate(hidden, { opacity: 1, y: 0, duration: 800, delay: stagger(70), ease: "out(3)" });
     });
     return () => {
       stop();
       anim?.revert();
-      utils.set(items, { opacity: 1, y: 0 });
+      utils.set(hidden, { opacity: 1, y: 0 });
     };
   }, []);
   return (
@@ -75,7 +81,11 @@ export function Reveal({ children, className = "", as: Tag = "div" }: { children
 /** A signed percentage that counts up from zero once visible. */
 export function CountUp({ value, decimals = 1, suffix = "%", className = "" }: { value: number; decimals?: number; suffix?: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const text = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${Math.abs(v).toFixed(decimals)}${suffix}`;
+  const text = (v: number) => {
+    const s = Math.abs(v).toFixed(decimals);
+    if (Number(s) === 0) return `${s}${suffix}`;
+    return `${v < 0 ? "-" : "+"}${s}${suffix}`;
+  };
   useEffect(() => {
     const el = ref.current;
     if (!el || reduced()) return;
@@ -85,7 +95,7 @@ export function CountUp({ value, decimals = 1, suffix = "%", className = "" }: {
     const stop = whenVisible(el, () => {
       anim = animate(state, {
         v: value,
-        duration: 1400,
+        duration: 700,
         ease: "out(4)",
         onUpdate: () => {
           el.textContent = text(state.v);

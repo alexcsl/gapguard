@@ -1,13 +1,24 @@
 "use client";
 
 import { oddsForCatalyst } from "@/lib/kalshi";
+import { currentLiquidationPrice } from "@/lib/risk/liquidation";
 import type { WebPositionScan } from "@/lib/web/api-types";
 import { countdown, hitRateText, pct, price, usd, utcDateTime } from "@/lib/web/format";
 import { FixPanel } from "./fix-panel";
 import { MacroOddsLine, useMacroOdds } from "./macro-odds";
 import { LevelBadge, levelText } from "./ui";
 
-export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; wallet: string; now: number | null }) {
+export function PositionDetail({
+  scan,
+  wallet,
+  now,
+  onFixed,
+}: {
+  scan: WebPositionScan;
+  wallet: string;
+  now: number | null;
+  onFixed?: () => void;
+}) {
   const p = scan.position;
   const timeline = [...scan.assessments].sort((a, b) => Date.parse(a.catalyst.startsAt) - Date.parse(b.catalyst.startsAt));
   const worst = scan.worst;
@@ -27,7 +38,7 @@ export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; w
           </div>
           <div>
             <dt className="text-xs text-muted">Liquidation</dt>
-            <dd className="font-mono">{price(p.liquidationPrice)}</dd>
+            <dd className="font-mono">{price(currentLiquidationPrice(p))}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted">Collateral</dt>
@@ -37,7 +48,7 @@ export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; w
 
         {worst && (
           <div className="space-y-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Why</h4>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Why</h3>
             <ul className="space-y-1 text-sm">
               {worst.reasons.map((r) => (
                 <li key={r} className="flex gap-2">
@@ -50,7 +61,7 @@ export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; w
         )}
 
         <div className="space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Catalyst timeline</h4>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Catalyst timeline</h3>
           {timeline.length === 0 ? (
             <p className="text-sm text-muted">No scheduled catalyst for {p.symbol} in the scan horizon.</p>
           ) : (
@@ -93,7 +104,7 @@ export function PositionDetail({ scan, wallet, now }: { scan: WebPositionScan; w
         </div>
       </div>
 
-      <FixPanel scan={scan} wallet={wallet} />
+      <FixPanel scan={scan} wallet={wallet} onFixed={onFixed} />
     </div>
   );
 }

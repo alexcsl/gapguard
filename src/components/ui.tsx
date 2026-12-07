@@ -4,7 +4,7 @@ export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2
 
 export const buttonClass = {
   primary: `inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90 enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
-  secondary: `inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface-2 px-4 text-sm font-medium text-fg hover:bg-border enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
+  secondary: `inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-control bg-surface-2 px-4 text-sm font-medium text-fg hover:bg-border enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
   ghost: `inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg ${focusRing}`,
 };
 

@@ -39,10 +39,18 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh antialiased`}>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:border focus:border-border-control focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-fg focus:shadow-md"
+        >
+          Skip to content
+        </a>
         <div className="gg-backdrop" aria-hidden />
         <Providers>
           <SiteHeader />
-          <main className="mx-auto max-w-6xl px-4 pb-16">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-16 outline-none">
+            {children}
+          </main>
         </Providers>
       </body>
     </html>
