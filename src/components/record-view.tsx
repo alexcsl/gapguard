@@ -97,7 +97,9 @@ function CallsTable({ calls, e }: { calls: PublicCall[]; e: PublicRecord }) {
               <td className="px-3 py-2.5">
                 <LevelBadge level={c.level as RiskLevel} />
               </td>
-              <td className="hidden px-3 py-2.5 text-right font-mono sm:table-cell">{pct(c.distance)}</td>
+              <td className="hidden px-3 py-2.5 text-right font-mono sm:table-cell">
+                {c.distance !== null && c.distance < 0 ? <span className="font-sans text-muted">Past it before</span> : pct(c.distance)}
+              </td>
               <td className="hidden px-3 py-2.5 text-muted md:table-cell">{exitText(c, e.status)}</td>
               <td className={`px-4 py-2.5 ${o.cls}`}>{o.text}</td>
             </tr>
