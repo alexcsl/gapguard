@@ -1,4 +1,4 @@
-import { aggregate, walletClass, type ExchangeSnapshot, type ScannedWallet } from "@/lib/exchange";
+import { aggregate, catalystGroup, walletClass, type CatalystExposure, type ExchangeSnapshot, type ScannedWallet } from "@/lib/exchange";
 import type { ScannedTrader } from "@/lib/record";
 import type { PositionScan } from "@/lib/scan";
 import type { Position } from "@/lib/types";
@@ -8,13 +8,44 @@ const HORIZON_DAYS = 7;
 const CONCURRENCY = 4;
 const LOAD_CONCURRENCY = 4;
 
+export interface ExchangeCatalystExposure extends CatalystExposure {
+  endsAt?: string;
+}
+
+export interface ExchangeSnapshotWithEnds extends Omit<ExchangeSnapshot, "catalysts"> {
+  catalysts: ExchangeCatalystExposure[];
+}
+
 export interface ExchangeScan {
   /** Aggregates only, safe to publish. */
-  snapshot: ExchangeSnapshot;
+  snapshot: ExchangeSnapshotWithEnds;
   /** Per-wallet trader scans, for the private prediction record. */
   traders: ScannedTrader[];
   /** Every wallet read this round, including ones with no open positions. */
   read: { wallet: string; positions: Position[] }[];
+}
+
+function attachCatalystEnds(snapshot: ExchangeSnapshot, scanned: ScannedWallet[]): ExchangeSnapshotWithEnds {
+  const endsByKey = new Map<string, string>();
+  for (const w of scanned) {
+    if (w.cls !== "trader") continue;
+    for (const s of w.scans) {
+      for (const a of s.assessments) {
+        const { key } = catalystGroup(a.catalyst);
+        const prev = endsByKey.get(key);
+        if (!prev || Date.parse(a.catalyst.endsAt) > Date.parse(prev)) {
+          endsByKey.set(key, a.catalyst.endsAt);
+        }
+      }
+    }
+  }
+  return {
+    ...snapshot,
+    catalysts: snapshot.catalysts.map((c) => {
+      const endsAt = endsByKey.get(c.key);
+      return endsAt ? { ...c, endsAt } : c;
+    }),
+  };
 }
 
 /** Scans each wallet as soon as it is read, so a slow read pass never starves the scan. */
@@ -70,6 +101,7 @@ export async function computeExchange(wallets: string[], budgetMs: number, now =
   };
   await Promise.all(Array.from({ length: LOAD_CONCURRENCY }, pipeline));
 
-  const snapshot = aggregate(scanned, { horizonDays: HORIZON_DAYS, walletsKnown: wallets.length, positionsSkipped: skipped, now });
+  const raw = aggregate(scanned, { horizonDays: HORIZON_DAYS, walletsKnown: wallets.length, positionsSkipped: skipped, now });
+  const snapshot = attachCatalystEnds(raw, scanned);
   return { snapshot, traders, read };
 }

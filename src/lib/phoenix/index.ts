@@ -23,6 +23,7 @@ export interface PhoenixDataOptions {
   now?: () => number;
   /** Supplement past earnings with Nasdaq's public API (dates and underlying daily gaps). Default true. */
   nasdaq?: boolean;
+  http?: PhoenixHttp;
 }
 
 export interface PhoenixDataClient extends PhoenixData {
@@ -40,11 +41,13 @@ function conventionalTime(market: MarketConfig): EarningsTime {
 }
 
 export function createPhoenixData(opts: PhoenixDataOptions = {}): PhoenixDataClient {
-  const http = new PhoenixHttp(
-    opts.apiUrl ?? DEFAULT_API_URL,
-    opts.fetch ?? ((...args) => fetch(...args)),
-    opts.fetch ? undefined : PHOENIX_PACER,
-  );
+  const http =
+    opts.http ??
+    new PhoenixHttp(
+      opts.apiUrl ?? DEFAULT_API_URL,
+      opts.fetch ?? ((...args) => fetch(...args)),
+      opts.fetch ? undefined : PHOENIX_PACER,
+    );
   const now = opts.now ?? Date.now;
   const useNasdaq = opts.nasdaq ?? true;
 

@@ -22,6 +22,7 @@ export interface SettledEvent {
 const LEAD_S = 3600;
 const LOOKBACK_S = 12 * 3600;
 const CONCURRENCY = 3;
+export const KALSHI_HISTORY_TIMEOUT_MS = 10_000;
 
 /**
  * FOMC: the outcome that settled YES against the one Kalshi priced highest beforehand.
@@ -87,13 +88,20 @@ function boundaryRungs(markets: RawMarket[]): RawMarket[] {
 }
 
 /** Settled Kalshi events for a topic since `sinceMs`, each classified by how the result compared with the pre-release price. */
-export async function loadSettledEvents(topic: MacroTopic, sinceMs: number, fetchFn: typeof fetch = fetch): Promise<SettledEvent[]> {
+export async function loadSettledEvents(
+  topic: MacroTopic,
+  sinceMs: number,
+  fetchFn: typeof fetch = fetch,
+  timeoutMs = KALSHI_HISTORY_TIMEOUT_MS,
+): Promise<SettledEvent[]> {
   const series = SERIES[topic];
   const get = async <T>(path: string): Promise<T> => {
-    let res = await fetchFn(`${KALSHI_API_URL}${path}`, { headers: { accept: "application/json" } });
+    const req = () =>
+      fetchFn(`${KALSHI_API_URL}${path}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) });
+    let res = await req();
     for (let attempt = 1; res.status === 429 && attempt <= 3; attempt++) {
       await new Promise((r) => setTimeout(r, 1000 * attempt));
-      res = await fetchFn(`${KALSHI_API_URL}${path}`, { headers: { accept: "application/json" } });
+      res = await req();
     }
     if (!res.ok) throw new Error(`Kalshi ${path.split("?")[0]} -> ${res.status}`);
     return (await res.json()) as T;

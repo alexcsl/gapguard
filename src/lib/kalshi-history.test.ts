@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifySurprise, lastTightMid, surpriseEvidence, type SettledEvent } from "./kalshi-history";
+import { classifySurprise, lastTightMid, loadSettledEvents, surpriseEvidence, type SettledEvent } from "./kalshi-history";
 
 const o = (label: string, result: "yes" | "no", preProbability: number | null, strike: number | null = null) => ({
   label,
@@ -60,5 +60,13 @@ describe("surpriseEvidence", () => {
     const short = surpriseEvidence("CPI", "cool", -1, moves, events);
     expect(short.surprise).toEqual([0.04]);
     expect(short.inline).toEqual([0.02]);
+  });
+
+  it("aborts loadSettledEvents when Kalshi hangs past timeout", async () => {
+    const hangingFetch: typeof fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+      });
+    await expect(loadSettledEvents("CPI", 0, hangingFetch, 25)).rejects.toMatchObject({ name: "TimeoutError" });
   });
 });

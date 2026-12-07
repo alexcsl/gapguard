@@ -14,11 +14,13 @@ type FetchFn = typeof fetch;
 
 const ALERT_TTL_SECONDS = 60 * 86_400;
 const P = "gg:";
+export const REDIS_TIMEOUT_MS = 5_000;
 
 export interface RedisConfig {
   url: string;
   token: string;
   fetch?: FetchFn;
+  timeoutMs?: number;
 }
 
 /** Upstash REST credentials as set by the Vercel Marketplace integration, or Upstash's own names. */
@@ -70,6 +72,7 @@ export class RedisStore implements AlertStore {
       headers: { authorization: `Bearer ${this.cfg.token}`, "content-type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: AbortSignal.timeout(this.cfg.timeoutMs ?? REDIS_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`Redis ${path || "/"} -> ${res.status}`);
     return (await res.json()) as T;

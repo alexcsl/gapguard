@@ -3,8 +3,13 @@ import type { PhoenixCalendar } from "./calendar";
 export const DEFAULT_API_URL = "https://perp-api.phoenix.trade";
 export const NASDAQ_API_URL = "https://api.nasdaq.com/api";
 
-export const TTL_SHORT = 5 * 60_000;
+export const TTL_TRADER = 2_000;
+export const TTL_MARKS = 30_000;
+export const TTL_SHORT = TTL_MARKS;
 export const TTL_LONG = 6 * 3_600_000;
+
+export const PHOENIX_TIMEOUT_MS = 15_000;
+export const NASDAQ_TIMEOUT_MS = 8_000;
 
 export type FetchFn = typeof fetch;
 
@@ -90,7 +95,9 @@ export class TtlCache {
     if (hit && hit.expires > now) return hit.value as Promise<T>;
     const value = load();
     this.entries.set(key, { expires: now + ttlMs, value });
-    value.catch(() => this.entries.delete(key));
+    value.catch(() => {
+      if (this.entries.get(key)?.value === value) this.entries.delete(key);
+    });
     return value;
   }
 
@@ -137,10 +144,13 @@ export class PhoenixHttp {
     private readonly pacer?: Pacer,
   ) {}
 
-  async json<T>(url: string, init?: RequestInit): Promise<T> {
+  async json<T>(url: string, init?: RequestInit, timeoutMs?: number): Promise<T> {
+    const ms = timeoutMs ?? (url.startsWith(NASDAQ_API_URL) ? NASDAQ_TIMEOUT_MS : PHOENIX_TIMEOUT_MS);
     for (let attempt = 0; ; attempt++) {
       if (this.pacer && url.startsWith(this.apiUrl)) await this.pacer.wait();
-      const res = await this.fetchFn(url, init);
+      const timeoutSignal = AbortSignal.timeout(ms);
+      const signal = init?.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
+      const res = await this.fetchFn(url, { ...init, signal });
       if (res.status === 429 && attempt < MAX_RETRIES) {
         const retryAfter = Number(res.headers.get("retry-after"));
         await sleep(retryAfter > 0 ? retryAfter * 1000 : 500 * 2 ** attempt);
@@ -162,7 +172,7 @@ export class PhoenixHttp {
   }
 
   async statsLatest(): Promise<MarketStats[]> {
-    const res = await this.cache.get("stats", TTL_SHORT, () =>
+    const res = await this.cache.get("stats", TTL_MARKS, () =>
       this.json<{ markets: MarketStats[] }>(`${this.apiUrl}/v1/markets/stats/latest`),
     );
     return res.markets;
@@ -173,7 +183,7 @@ export class PhoenixHttp {
   }
 
   traderState(wallet: string): Promise<TraderStateResponse> {
-    return this.cache.get(`trader:${wallet}`, TTL_SHORT, () =>
+    return this.cache.get(`trader:${wallet}`, TTL_TRADER, () =>
       this.json(`${this.apiUrl}/v1/trader/state/${encodeURIComponent(wallet)}`),
     );
   }
@@ -216,7 +226,11 @@ export class PhoenixHttp {
 
   nasdaq<T>(path: string): Promise<T> {
     return this.cache.get(`nasdaq:${path}`, TTL_LONG, () =>
-      this.json<T>(`${NASDAQ_API_URL}${path}`, { headers: { "User-Agent": BROWSER_UA, Accept: "application/json" } }),
+      this.json<T>(
+        `${NASDAQ_API_URL}${path}`,
+        { headers: { "User-Agent": BROWSER_UA, Accept: "application/json" } },
+        NASDAQ_TIMEOUT_MS,
+      ),
     );
   }
 }

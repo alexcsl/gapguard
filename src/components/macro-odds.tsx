@@ -1,15 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { pivotalRungs, type MacroOdds } from "@/lib/kalshi";
+import { CONTESTED_BELOW, pivotalRungs, type MacroOdds } from "@/lib/kalshi";
 import type { MacroOddsResponse } from "@/lib/web/api-types";
 
 let pending: Promise<MacroOdds[]> | null = null;
 
 function fetchOdds(): Promise<MacroOdds[]> {
-  pending ??= fetch("/api/macro-odds")
-    .then(async (r): Promise<MacroOdds[]> => (r.ok ? ((await r.json()) as MacroOddsResponse).odds : []))
-    .catch(() => []);
+  if (!pending) {
+    const req: Promise<MacroOdds[]> = fetch("/api/macro-odds")
+      .then(async (r) => {
+        const odds = r.ok ? ((await r.json()) as MacroOddsResponse).odds : null;
+        if (!Array.isArray(odds)) throw new Error(`macro odds -> ${r.status}`);
+        return odds;
+      })
+      .catch(() => {
+        if (pending === req) pending = null;
+        return [];
+      });
+    pending = req;
+  }
   return pending;
 }
 
@@ -24,8 +34,6 @@ export function useMacroOdds(): MacroOdds[] | null {
   }, []);
   return odds;
 }
-
-export const CONTESTED_BELOW = 0.8;
 
 export function oddsSummary(odds: MacroOdds, count = 2): string {
   return pivotalRungs(odds, count)

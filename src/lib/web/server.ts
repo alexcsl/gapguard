@@ -31,10 +31,13 @@ export function sharedKv(): RedisStore | null {
 }
 
 function singletons(): Singletons {
-  store.__gapguard ??= {
-    data: withSharedStats(createPhoenixData({ apiUrl: PHOENIX_API_URL }), sharedKv()),
-    http: new PhoenixHttp(PHOENIX_API_URL, (...args) => fetch(...args), PHOENIX_PACER),
-  };
+  if (!store.__gapguard) {
+    const http = new PhoenixHttp(PHOENIX_API_URL, (...args) => fetch(...args), PHOENIX_PACER);
+    store.__gapguard = {
+      data: withSharedStats(createPhoenixData({ apiUrl: PHOENIX_API_URL, http }), sharedKv()),
+      http,
+    };
+  }
   return store.__gapguard;
 }
 
@@ -79,7 +82,8 @@ export function toHttpError(e: unknown): HttpError {
     return new HttpError(429, "Phoenix is rate limiting requests right now. Try again in a minute.", "rate_limited");
   }
   if (/-> 404\b/.test(message)) return new HttpError(404, "Phoenix has no record of this wallet.", "not_found");
-  if (/fetch failed|ENOTFOUND|ECONNRESET|ETIMEDOUT/i.test(message)) {
+  const name = typeof e === "object" && e !== null && "name" in e ? String((e as { name?: unknown }).name) : "";
+  if (name === "TimeoutError" || name === "AbortError" || /fetch failed|ENOTFOUND|ECONNRESET|ETIMEDOUT|timed?\s*out/i.test(message)) {
     return new HttpError(502, "Could not reach Phoenix. Check the connection and try again.", "upstream_unreachable");
   }
   const safe = message.replace(/(api[-_]?key|token)=[^&\s"']+/gi, "$1=***");
@@ -153,18 +157,23 @@ export async function scanWalletConcurrent(
   wallet: string,
   horizonDays: number,
   emit?: (event: ScanEvent) => void,
+  signal?: AbortSignal,
 ): Promise<WebWalletScan> {
   const started = Date.now();
   const positions = (await loadWalletPositions(wallet)).sort(
     (a, b) => Math.abs(b.size * b.markPrice) - Math.abs(a.size * a.markPrice),
   );
+  if (signal?.aborted) {
+    return { wallet, scannedAt: new Date().toISOString(), horizonDays, durationMs: Date.now() - started, positions: [] };
+  }
   emit?.({ type: "start", wallet, total: positions.length, horizonDays });
   const results: WebPositionScan[] = [];
   let next = 0;
   const worker = async () => {
-    while (next < positions.length) {
+    while (next < positions.length && !signal?.aborted) {
       const position = positions[next++];
       const scan = await scanOne(position, horizonDays);
+      if (signal?.aborted) return;
       results.push(scan);
       emit?.({ type: "position", done: results.length, total: positions.length, scan });
     }

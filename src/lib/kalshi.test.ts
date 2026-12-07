@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { fedStance, impliedProbability, macroHedgeEstimate, oddsForCatalyst, pivotalRungs, toMacroOdds } from "./kalshi";
+import {
+  fedStance,
+  impliedProbability,
+  loadMacroOdds,
+  macroHedgeEstimate,
+  oddsForCatalyst,
+  pickMacroHedge,
+  pivotalRungs,
+  toMacroOdds,
+} from "./kalshi";
 
 const market = (label: string, bid: string, ask: string, close = "2026-12-09T18:59:00Z") => ({
   ticker: label,
@@ -59,20 +68,20 @@ describe("kalshi", () => {
       event_ticker: "KXFEDDECISION-26DEC",
       title: "Fed decision",
       markets: [
-        market("Cut 25bps", "0.00", "0.01"),
-        market("Fed maintains rate", "0.02", "0.03"),
-        market("Hike 25bps", "0.95", "0.96"),
-        market("Hike >25bps", "0.01", "0.02"),
+        market("Cut 25bps", "0.06", "0.08"),
+        market("Fed maintains rate", "0.10", "0.12"),
+        market("Hike 25bps", "0.70", "0.72"),
+        market("Hike >25bps", "0.08", "0.10"),
       ],
     })!;
     const longHedge = macroHedgeEstimate(fomc, 100, 1)!;
     expect(longHedge).toMatchObject({ side: "YES", contractLabel: "Hike >25bps", pays: "hawkish" });
-    expect(longHedge.price).toBeCloseTo(0.02);
-    expect(longHedge.contracts).toBe(103);
+    expect(longHedge.price).toBeCloseTo(0.1);
+    expect(longHedge.contracts).toBe(112);
     const shortHedge = macroHedgeEstimate(fomc, 100, -1)!;
     expect(shortHedge).toMatchObject({ side: "YES", pays: "dovish" });
     expect(shortHedge.contractLabel).toBe("Fed maintains rate or Cut 25bps");
-    expect(shortHedge.price).toBeCloseTo(0.04);
+    expect(shortHedge.price).toBeCloseTo(0.2);
 
     const cpi = toMacroOdds("CPI", "KXCPI", true, {
       event_ticker: "KXCPI-26NOV",
@@ -92,6 +101,83 @@ describe("kalshi", () => {
     const cool = macroHedgeEstimate(cpi, 100, -1)!;
     expect(cool).toMatchObject({ side: "NO", contractLabel: "Above -0.2%", pays: "cool" });
     expect(cool.price).toBeCloseTo(0.32);
+  });
+
+  it("skips contracts with zero bid or price below 0.05", () => {
+    const illiquidFomc = toMacroOdds("FOMC", "KXFEDDECISION", false, {
+      event_ticker: "KXFEDDECISION-26DEC",
+      title: "Fed decision",
+      markets: [
+        market("Cut 25bps", "0.00", "0.08"),
+        market("Fed maintains rate", "0.02", "0.04"),
+        market("Hike 25bps", "0.95", "0.96"),
+        market("Hike >25bps", "0.01", "0.02"),
+      ],
+    })!;
+    expect(macroHedgeEstimate(illiquidFomc, 100, 1)).toBeNull();
+    expect(macroHedgeEstimate(illiquidFomc, 100, -1)).toBeNull();
+
+    const illiquidCpi = toMacroOdds("CPI", "KXCPI", true, {
+      event_ticker: "KXCPI-26NOV",
+      title: "CPI",
+      markets: [
+        market("Above 0.1%", "0.96", "0.97"),
+        market("Above 0.2%", "0.00", "0.06"),
+        market("Above 0.3%", "0.02", "0.04"),
+      ],
+    })!;
+    expect(macroHedgeEstimate(illiquidCpi, 100, 1)).toBeNull();
+    expect(macroHedgeEstimate(illiquidCpi, 100, -1)).toBeNull();
+  });
+
+  it("evaluates all risky macro catalysts and prefers contested markets with a liquid hedge", () => {
+    const fomcIlliquid = toMacroOdds("FOMC", "KXFEDDECISION", false, {
+      event_ticker: "KXFEDDECISION-26DEC",
+      title: "Fed decision",
+      markets: [market("Fed maintains rate", "0.96", "0.97"), market("Hike 25bps", "0.01", "0.02")],
+    })!;
+    const fomcUncontestedLiquid = toMacroOdds("FOMC", "KXFEDDECISION", false, {
+      event_ticker: "KXFEDDECISION-26DEC",
+      title: "Fed decision",
+      markets: [market("Fed maintains rate", "0.84", "0.86"), market("Hike 25bps", "0.12", "0.14")],
+    })!;
+    const cpiContested = toMacroOdds("CPI", "KXCPI", true, {
+      event_ticker: "KXCPI-26NOV",
+      title: "CPI",
+      markets: [
+        market("Above 0.2%", "0.55", "0.57", "2026-12-10T13:29:00Z"),
+        market("Above 0.3%", "0.30", "0.32", "2026-12-10T13:29:00Z"),
+      ],
+    })!;
+    const assessments = [
+      {
+        catalyst: { kind: "macro", label: "FOMC decision", startsAt: "2026-12-09T19:00:00Z", endsAt: "2026-12-09T21:00:00Z" },
+        level: "danger",
+        distanceToLiq: 0.05,
+      },
+      {
+        catalyst: { kind: "macro", label: "US CPI (Nov 2026)", startsAt: "2026-12-10T13:30:00Z", endsAt: "2026-12-10T15:30:00Z" },
+        level: "watch",
+        distanceToLiq: 0.05,
+      },
+    ];
+
+    const fromIlliquidFirst = pickMacroHedge(assessments, [fomcIlliquid, cpiContested], 10_000, 1);
+    expect(fromIlliquidFirst).toMatchObject({ topic: "CPI", contractLabel: "Above 0.3%", side: "YES", pays: "hot" });
+
+    const preferContested = pickMacroHedge(assessments, [fomcUncontestedLiquid, cpiContested], 10_000, 1);
+    expect(preferContested).toMatchObject({ topic: "CPI", contractLabel: "Above 0.3%", side: "YES", pays: "hot" });
+
+    const fallbackUncontested = pickMacroHedge(assessments, [fomcUncontestedLiquid], 10_000, 1);
+    expect(fallbackUncontested).toMatchObject({ topic: "FOMC", contractLabel: "Hike 25bps", side: "YES", pays: "hawkish" });
+  });
+
+  it("aborts loadMacroOdds when Kalshi hangs past timeout", async () => {
+    const hangingFetch: typeof fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+      });
+    await expect(loadMacroOdds(hangingFetch, Date.now(), 25)).rejects.toMatchObject({ name: "TimeoutError" });
   });
 
   it("skips a hedge that costs nearly as much as it pays", () => {

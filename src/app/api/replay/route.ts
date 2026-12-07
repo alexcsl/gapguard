@@ -18,8 +18,8 @@ export async function GET(req: Request) {
       throw new HttpError(404, `No replay for ${symbol} ${date}. Available: ${known}.`, "unknown_event");
     }
     const data = await replay(event);
-    for (const other of REPLAY_EVENTS) replay(other).catch(() => undefined);
-    return Response.json(data, { headers: { "cache-control": "public, max-age=300" } });
+    const headers = data.historySamples > 0 ? { "cache-control": "public, max-age=300" } : { "cache-control": "no-store" };
+    return Response.json(data, { headers });
   } catch (e) {
     return errorJson(e);
   }

@@ -120,4 +120,13 @@ describe("RedisStore", () => {
     expect(ledger.isMuted(key, new Date("2027-01-01T00:00:00Z"))).toBe(true);
     expect(ledger.isMuted({ ...key, symbol: "ORCL" }, now)).toBe(false);
   });
+
+  it("aborts requests that exceed timeoutMs", async () => {
+    const hangingFetch: typeof fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+      });
+    const slowStore = new RedisStore({ url: "https://redis.test", token: "t", fetch: hangingFetch, timeoutMs: 25 });
+    await expect(slowStore.cmd("PING")).rejects.toMatchObject({ name: "TimeoutError" });
+  });
 });

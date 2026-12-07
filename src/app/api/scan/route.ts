@@ -35,18 +35,48 @@ export async function GET(req: Request) {
   }
 
   const encoder = new TextEncoder();
+  const ac = new AbortController();
+  let closed = req.signal.aborted;
+  const close = () => {
+    closed = true;
+    ac.abort();
+  };
+  if (req.signal.aborted) ac.abort();
+  else req.signal.addEventListener("abort", close, { once: true });
+
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (event: ScanEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      const send = (event: ScanEvent) => {
+        if (closed || ac.signal.aborted) return;
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        } catch {
+          close();
+        }
+      };
       try {
-        const scan = await scanWalletConcurrent(wallet, horizonDays, send);
+        const scan = await scanWalletConcurrent(wallet, horizonDays, send, ac.signal);
         send({ type: "done", scan });
       } catch (e) {
-        const err = toHttpError(e);
-        send({ type: "error", error: err.message, code: err.code });
+        if (!closed && !ac.signal.aborted) {
+          const err = toHttpError(e);
+          send({ type: "error", error: err.message, code: err.code });
+        }
       } finally {
-        controller.close();
+        req.signal.removeEventListener("abort", close);
+        if (!closed) {
+          closed = true;
+          try {
+            controller.close();
+          } catch {
+            // already closed or cancelled
+          }
+        }
       }
+    },
+    cancel() {
+      close();
+      req.signal.removeEventListener("abort", close);
     },
   });
   return new Response(stream, {

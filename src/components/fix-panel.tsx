@@ -2,7 +2,7 @@
 
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useEffect, useState } from "react";
-import { macroHedgeEstimate, oddsForCatalyst, type MacroHedgeEstimate } from "@/lib/kalshi";
+import { pickMacroHedge, type MacroHedgeEstimate } from "@/lib/kalshi";
 import type { SurpriseEvidence } from "@/lib/kalshi-history";
 import type { FixPlan, RiskAssessment } from "@/lib/types";
 import type { FixRequest, FixResponse, WebPositionScan } from "@/lib/web/api-types";
@@ -88,7 +88,7 @@ function MacroHedgeCard({ hedge, symbol, side }: { hedge: MacroHedgeEstimate; sy
       <p className="text-sm text-muted">
         Buy <span className="font-mono text-fg">{hedge.contracts.toLocaleString("en-US")} {hedge.side}</span> on{" "}
         <span className="text-fg">{hedge.contractLabel}</span>
-        {basket ? " (each)" : ""} for ~${hedge.estimatedCostUsd.toFixed(2)}. It pays ~{usd(hedge.lossCoveredUsd)}, about this
+        {basket ? " (each)" : ""} for ~{usd(hedge.estimatedCostUsd)}. It pays ~{usd(hedge.lossCoveredUsd)}, about this
         position&apos;s loss at liquidation, if {PAYS_TEXT[hedge.pays]}, the surprise that hurts this side.
       </p>
       <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -98,7 +98,7 @@ function MacroHedgeCard({ hedge, symbol, side }: { hedge: MacroHedgeEstimate; sy
         </div>
         <div>
           <dt className="text-xs text-muted">If it prints in line</dt>
-          <dd className="font-mono text-danger">-${hedge.estimatedCostUsd.toFixed(2)}, gap risk remains</dd>
+          <dd className="font-mono text-danger">-{usd(hedge.estimatedCostUsd)}, gap risk remains</dd>
         </div>
       </dl>
       {evidenceLine && <p className="text-xs text-muted">{evidenceLine}</p>}
@@ -170,7 +170,19 @@ function SimulationResult({ result }: { result: FixResponse }) {
   );
 }
 
-function FixCard({ plan, scan, wallet, recommended = false }: { plan: FixPlan; scan: WebPositionScan; wallet: string; recommended?: boolean }) {
+function FixCard({
+  plan,
+  scan,
+  wallet,
+  recommended = false,
+  onFixed,
+}: {
+  plan: FixPlan;
+  scan: WebPositionScan;
+  wallet: string;
+  recommended?: boolean;
+  onFixed?: () => void;
+}) {
   const { publicKey, signTransaction, sendTransaction } = useWallet();
   const { connection } = useConnection();
   const [run, setRun] = useState<RunState>({ status: "idle" });
@@ -206,6 +218,7 @@ function FixCard({ plan, scan, wallet, recommended = false }: { plan: FixPlan; s
       const signature = await signAndRelay(result.base64, { signTransaction, sendTransaction }, connection);
       await waitForConfirmation(signature);
       setRun({ status: "sent", signature, result });
+      onFixed?.();
     } catch (e) {
       setRun({ status: "error", message: e instanceof Error ? e.message : String(e) });
     }
@@ -284,23 +297,16 @@ function FixCard({ plan, scan, wallet, recommended = false }: { plan: FixPlan; s
   );
 }
 
-export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: string }) {
+export function FixPanel({ scan, wallet, onFixed }: { scan: WebPositionScan; wallet: string; onFixed?: () => void }) {
   const odds = useMacroOdds();
   if (!scan.worst || scan.worst.distanceToLiq === null) return null;
   const origin = typeof window === "undefined" ? "https://gapguard-vert.vercel.app" : window.location.origin;
   const pageUrl = `${origin}/w/${encodeURIComponent(wallet)}?symbol=${encodeURIComponent(scan.position.symbol)}`;
-  const macroRisk = scan.assessments
-    .filter((a) => a.catalyst.kind === "macro" && a.level !== "safe" && a.distanceToLiq !== null)
-    .sort((a, b) => Date.parse(a.catalyst.startsAt) - Date.parse(b.catalyst.startsAt))[0];
-  const macroOdds = macroRisk && odds ? oddsForCatalyst(odds, macroRisk.catalyst.label, macroRisk.catalyst.endsAt) : null;
-  const lossAtLiq =
-    macroRisk && macroRisk.distanceToLiq !== null
-      ? Math.abs(scan.position.size * scan.position.markPrice) * macroRisk.distanceToLiq
-      : 0;
-  const hedge = macroOdds ? macroHedgeEstimate(macroOdds, lossAtLiq, scan.position.size >= 0 ? 1 : -1) : null;
+  const notional = Math.abs(scan.position.size * scan.position.markPrice);
+  const hedge = pickMacroHedge(scan.assessments, odds, notional, scan.position.size >= 0 ? 1 : -1);
   return (
     <div className="space-y-3">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Fixes</h4>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Fixes</h3>
       {scan.worst.level !== "safe" && <AutopilotCard scan={scan} wallet={wallet} />}
       {scan.fixes.length === 0 ? (
         <p className="text-sm text-muted">
@@ -309,7 +315,7 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
       ) : (
         <>
           <ul className="space-y-2">
-            <FixCard plan={scan.fixes[0]} scan={scan} wallet={wallet} recommended />
+            <FixCard plan={scan.fixes[0]} scan={scan} wallet={wallet} recommended onFixed={onFixed} />
           </ul>
           {scan.fixes.length > 1 && (
             <details className="group">
@@ -319,7 +325,7 @@ export function FixPanel({ scan, wallet }: { scan: WebPositionScan; wallet: stri
               </summary>
               <ul className="mt-2 space-y-2">
                 {scan.fixes.slice(1).map((plan) => (
-                  <FixCard key={`${plan.kind}-${plan.sizeDelta}-${plan.collateralDelta}`} plan={plan} scan={scan} wallet={wallet} />
+                  <FixCard key={`${plan.kind}-${plan.sizeDelta}-${plan.collateralDelta}`} plan={plan} scan={scan} wallet={wallet} onFixed={onFixed} />
                 ))}
               </ul>
             </details>

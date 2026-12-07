@@ -9,11 +9,20 @@ interface RpcResponse<T> {
   error?: { code: number; message: string };
 }
 
-export async function rpcCall<T>(rpcUrl: string, method: string, params: unknown[], fetchImpl: FetchLike): Promise<T> {
+export const RPC_TIMEOUT_MS = 10_000;
+
+export async function rpcCall<T>(
+  rpcUrl: string,
+  method: string,
+  params: unknown[],
+  fetchImpl: FetchLike,
+  timeoutMs = RPC_TIMEOUT_MS,
+): Promise<T> {
   const res = await fetchImpl(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`${method} -> HTTP ${res.status}`);
   const body = (await res.json()) as RpcResponse<T>;

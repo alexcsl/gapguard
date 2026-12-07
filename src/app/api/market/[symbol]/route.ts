@@ -8,7 +8,7 @@ export const maxDuration = 120;
 export async function GET(_req: Request, { params }: { params: Promise<{ symbol: string }> }) {
   try {
     const { symbol } = await params;
-    const data = await marketRisk(decodeURIComponent(symbol));
+    const data = await marketRisk(symbol);
     countUsage("market_views");
     return Response.json(data, {
       headers: { "cache-control": "public, max-age=300, s-maxage=21600, stale-while-revalidate=86400" },

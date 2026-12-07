@@ -7,8 +7,11 @@ import { countdown, duration, usd, utcDateTime } from "@/lib/web/format";
 import { useNow } from "@/lib/web/use-now";
 import { Panel, Skeleton, buttonClass } from "./ui";
 
+type ExchangeCatalyst = ExchangeSnapshot["catalysts"][number] & { endsAt?: string };
+type SnapshotData = Omit<ExchangeSnapshot, "catalysts"> & { catalysts: ExchangeCatalyst[] };
+
 interface ExchangeResponse {
-  snapshot: ExchangeSnapshot | null;
+  snapshot: SnapshotData | null;
   usage: Record<string, number> | null;
   watching: { wallets: number; chats: number };
 }
@@ -92,8 +95,7 @@ export function ExchangeView() {
   const t = snap.classes.trader;
   const m = snap.classes.maker;
   const atRisk = t.levels.danger.notional + t.levels.watch.notional;
-  const totalUsage = USAGE_LABELS.reduce((sum, [key]) => sum + (usage?.[key] ?? 0), 0);
-  const showUsage = totalUsage >= 20 || watching.wallets >= 5;
+  const showUsage = (usage?.fix_simulations ?? 0) + (usage?.autopilot_armed ?? 0) > 0;
 
   return (
     <div className="space-y-6 pt-8">
@@ -109,7 +111,7 @@ export function ExchangeView() {
       <Panel className="overflow-hidden">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-semibold">Trader exposure by catalyst</h2>
-          <p className="text-xs text-muted">Positions held into each event, and how many past events of that kind would have reached their liquidation.</p>
+          <p className="text-xs text-muted">Trader positions and open notional held into each event, broken down by danger and watch risk.</p>
         </div>
         {snap.catalysts.length === 0 ? (
           <p className="px-4 py-3 text-sm text-muted">No trader positions face a catalyst in the next 7 days.</p>
@@ -129,10 +131,12 @@ export function ExchangeView() {
                 <tr key={c.key} className="gg-enter border-t border-border align-top" style={{ "--i": i } as React.CSSProperties}>
                   <td className="px-4 py-2.5">
                     <span>{c.label}</span>
-                    <span className="block text-xs text-muted sm:hidden">{c.positions} positions</span>
+                    <span className="block text-xs text-muted sm:hidden">
+                      {c.positions} {c.positions === 1 ? "position" : "positions"}
+                    </span>
                     <span className="block text-xs text-muted">
                       {utcDateTime(c.startsAt)}
-                      {now !== null && ` · ${countdown(c.startsAt, c.startsAt, now)}`}
+                      {now !== null && ` · ${countdown(c.startsAt, c.endsAt ?? c.startsAt, now)}`}
                     </span>
                     {c.kind !== "earnings" && (
                       <span className="block max-w-xs truncate text-xs text-faint">
@@ -195,7 +199,8 @@ export function ExchangeView() {
       <p className="text-xs text-faint">
         Snapshot {now !== null ? `${duration(now - Date.parse(snap.generatedAt))} old` : utcDateTime(snap.generatedAt)}, refreshed hourly.{" "}
         {snap.walletsScanned} of {snap.walletsKnown} known wallets scanned
-        {snap.positionsSkipped > 0 && `, ${snap.positionsSkipped} positions skipped (time limit or missing history)`}.
+        {snap.positionsSkipped > 0 &&
+          `, ${snap.positionsSkipped} ${snap.positionsSkipped === 1 ? "position" : "positions"} skipped (time limit or missing history)`}.
       </p>
       <div className="flex flex-wrap gap-3">
         <Link href="/#check" className={buttonClass.primary}>

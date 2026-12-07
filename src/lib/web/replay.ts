@@ -2,15 +2,16 @@ import crdoFixture from "../../../fixtures/candles/CRDO-1h.json";
 import crmFixture from "../../../fixtures/candles/CRM-1h.json";
 import mrvlFixture from "../../../fixtures/candles/MRVL-1h.json";
 import snowFixture from "../../../fixtures/candles/SNOW-1h.json";
-import { createPhoenixData, earningsWindow, type PhoenixDataClient } from "@/lib/phoenix";
+import { earningsWindow } from "@/lib/phoenix";
 import type { CandleBar, MarketConfig } from "@/lib/phoenix/client";
+import { POST_WINDOW_MS, summarize, type DetailedGapStats } from "@/lib/phoenix/gaps";
 import { HOUR } from "@/lib/phoenix/time";
 import { riskEngine } from "@/lib/risk";
 import { liquidationPrice, projectDistance, projectLiquidationPrice } from "@/lib/risk/liquidation";
 import type { Catalyst, FixPlan, GapStats, Position } from "@/lib/types";
 import type { ReplayBar, ReplayResponse, ReplayScenario } from "./api-types";
 import type { ReplayEvent } from "./replay-events";
-import { HttpError, PHOENIX_API_URL, phoenixHttp } from "./server";
+import { HttpError, PHOENIX_API_URL, phoenixData, phoenixHttp } from "./server";
 
 const LEVERAGE = 10;
 const NOTIONAL = 10_000;
@@ -26,7 +27,6 @@ const FIXTURES: Record<string, { bars: CandleBar[] }> = {
 };
 
 const cache = new Map<string, Promise<ReplayResponse>>();
-const historyClients = new Map<string, PhoenixDataClient>();
 
 async function marketFor(symbol: string): Promise<MarketConfig | null> {
   try {
@@ -57,18 +57,23 @@ async function pricePath(symbol: string, from: number, to: number): Promise<{ ba
   return { bars: fixture, source: "fixture" };
 }
 
+function statsAsOf(full: DetailedGapStats, at: number): DetailedGapStats {
+  const prior = full.sampleDetails.filter((s) => Date.parse(s.endsAt) + POST_WINDOW_MS <= at);
+  return summarize(full.symbol, full.kind, prior);
+}
+
 async function historyAsOf(symbol: string, at: number): Promise<GapStats | null> {
-  const key = `${symbol}:${at}`;
-  let client = historyClients.get(key);
-  if (!client) {
-    client = createPhoenixData({ apiUrl: PHOENIX_API_URL, now: () => at });
-    historyClients.set(key, client);
-  }
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), STATS_TIMEOUT_MS));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), STATS_TIMEOUT_MS);
+  });
   try {
-    return await Promise.race([client.loadGapStats(symbol, "earnings"), timeout]);
+    const full = await Promise.race([phoenixData().loadGapStats(symbol, "earnings"), timeout]);
+    return full ? statsAsOf(full, at) : null;
   } catch {
     return null;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
@@ -98,7 +103,7 @@ function closest(bars: ReplayBar[], from: number, side: 1 | -1, liq: number | nu
   return Number.isFinite(best) ? best : null;
 }
 
-async function compute(event: ReplayEvent): Promise<ReplayResponse> {
+async function compute(event: ReplayEvent): Promise<{ response: ReplayResponse; degraded: boolean }> {
   const market = await marketFor(event.symbol);
   const cal = market ? await phoenixHttp().marketCalendar(market).catch(() => null) : null;
   const window = earningsWindow(cal, event.date, event.time);
@@ -137,7 +142,9 @@ async function compute(event: ReplayEvent): Promise<ReplayResponse> {
     label: `${event.symbol} earnings, ${event.time === "amc" ? "after close" : "before open"}`,
     source: "phoenix_metadata",
   };
-  const stats = (await historyAsOf(event.symbol, window.start)) ?? emptyStats(event.symbol);
+  const rawStats = await historyAsOf(event.symbol, window.start);
+  const degraded = market === null || rawStats === null || rawStats.samples === 0;
+  const stats = rawStats ?? emptyStats(event.symbol);
   const assessment = riskEngine.assessRisk(position, catalyst, stats);
   const plans = riskEngine.fixPlans(assessment);
   if (!plans.some((p) => p.kind === "reduce" && Math.abs(p.sizeDelta / size + 0.5) < 1e-9)) {
@@ -195,35 +202,42 @@ async function compute(event: ReplayEvent): Promise<ReplayResponse> {
   }
 
   return {
-    event: {
-      id: event.id,
-      symbol: event.symbol,
-      name: event.name,
-      date: event.date,
-      time: event.time,
-      side: event.side,
-      windowStart: window.start,
-      windowEnd: window.end,
+    degraded,
+    response: {
+      event: {
+        id: event.id,
+        symbol: event.symbol,
+        name: event.name,
+        date: event.date,
+        time: event.time,
+        side: event.side,
+        windowStart: window.start,
+        windowEnd: window.end,
+      },
+      entry: { t: entry.t, price: entry.c, index: entryIndex },
+      leverage: LEVERAGE,
+      notional: NOTIONAL,
+      maintenanceRatio: m,
+      worstMove,
+      worstIndex,
+      source,
+      historySamples: stats.samples,
+      bars,
+      scenarios,
     },
-    entry: { t: entry.t, price: entry.c, index: entryIndex },
-    leverage: LEVERAGE,
-    notional: NOTIONAL,
-    maintenanceRatio: m,
-    worstMove,
-    worstIndex,
-    source,
-    historySamples: stats.samples,
-    bars,
-    scenarios,
   };
 }
 
 export function replay(event: ReplayEvent): Promise<ReplayResponse> {
-  let hit = cache.get(event.id);
-  if (!hit) {
-    hit = compute(event);
-    cache.set(event.id, hit);
-    hit.catch(() => cache.delete(event.id));
-  }
-  return hit;
+  const hit = cache.get(event.id);
+  if (hit) return hit;
+  const promise = compute(event).then(({ response, degraded }) => {
+    if (degraded && cache.get(event.id) === promise) cache.delete(event.id);
+    return response;
+  });
+  cache.set(event.id, promise);
+  promise.catch(() => {
+    if (cache.get(event.id) === promise) cache.delete(event.id);
+  });
+  return promise;
 }

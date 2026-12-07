@@ -1,6 +1,7 @@
-import type { PhoenixDataClient } from "./phoenix";
+import type { DetailedGapStats, PhoenixDataClient } from "./phoenix";
+import { summarize } from "./phoenix/gaps";
 import { riskEngine } from "./risk";
-import type { FixPlan, Position, RiskAssessment, RiskLevel } from "./types";
+import type { Catalyst, FixPlan, Position, RiskAssessment, RiskLevel } from "./types";
 
 export interface PositionScan {
   position: Position;
@@ -28,6 +29,21 @@ function worse(a: RiskAssessment, b: RiskAssessment): RiskAssessment {
   return (b.historicalHitRate ?? 0) > (a.historicalHitRate ?? 0) ? b : a;
 }
 
+export function macroTopicOf(label: string): "FOMC" | "CPI" | null {
+  if (/\bfomc\b/i.test(label)) return "FOMC";
+  if (/\bcpi\b/i.test(label)) return "CPI";
+  return null;
+}
+
+export function statsForCatalyst(catalyst: Catalyst, full: DetailedGapStats): DetailedGapStats {
+  if (catalyst.kind !== "macro") return full;
+  const topic = macroTopicOf(catalyst.label);
+  if (!topic || !Array.isArray(full.sampleDetails)) return full;
+  if (full.sampleDetails.length > 0 && full.sampleDetails.every((s) => !s.note)) return full;
+  const matched = full.sampleDetails.filter((s) => s.note && macroTopicOf(s.note) === topic);
+  return summarize(full.symbol, full.kind, matched);
+}
+
 export async function scanPositions(
   data: PhoenixDataClient,
   positions: Position[],
@@ -41,7 +57,9 @@ export async function scanPositions(
     const stats = new Map(
       await Promise.all(kinds.map(async (kind) => [kind, await data.loadGapStats(position.symbol, kind)] as const)),
     );
-    const assessments: RiskAssessment[] = catalysts.map((c) => riskEngine.assessRisk(position, c, stats.get(c.kind)!));
+    const assessments: RiskAssessment[] = catalysts.map((c) =>
+      riskEngine.assessRisk(position, c, statsForCatalyst(c, stats.get(c.kind)!)),
+    );
     const worst = assessments.length ? assessments.reduce(worse) : null;
     scans.push({ position, assessments, worst, fixes: worst ? riskEngine.fixPlans(worst) : [] });
   }

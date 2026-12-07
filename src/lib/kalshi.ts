@@ -1,4 +1,6 @@
 export const KALSHI_API_URL = "https://api.elections.kalshi.com/trade-api/v2";
+export const KALSHI_TIMEOUT_MS = 10_000;
+export const CONTESTED_BELOW = 0.8;
 
 /** Kalshi series that price the macro releases Gapguard tracks. */
 export const MACRO_SERIES = [
@@ -104,13 +106,17 @@ export function pivotalRungs(odds: MacroOdds, count = 3): MacroOutcome[] {
     .sort((a, b) => strike(a.label) - strike(b.label));
 }
 
-export async function loadMacroOdds(fetchFn: typeof fetch = fetch, now = Date.now()): Promise<MacroOdds[]> {
+export async function loadMacroOdds(
+  fetchFn: typeof fetch = fetch,
+  now = Date.now(),
+  timeoutMs = KALSHI_TIMEOUT_MS,
+): Promise<MacroOdds[]> {
   const out: MacroOdds[] = [];
   await Promise.all(
     MACRO_SERIES.map(async ({ series, topic, ladder }) => {
       const res = await fetchFn(
         `${KALSHI_API_URL}/events?series_ticker=${series}&status=open&with_nested_markets=true&limit=10`,
-        { headers: { accept: "application/json" } },
+        { headers: { accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) },
       );
       if (!res.ok) throw new Error(`Kalshi ${series} -> ${res.status}`);
       const body = (await res.json()) as { events?: KalshiEvent[] };
@@ -125,7 +131,7 @@ export async function loadMacroOdds(fetchFn: typeof fetch = fetch, now = Date.no
 }
 
 /** Kalshi odds for a macro catalyst: same topic, market closing within two days before the release ends. */
-export function oddsForCatalyst(all: MacroOdds[], label: string, endsAt: string): MacroOdds | null {
+export function oddsForCatalyst(all: readonly MacroOdds[], label: string, endsAt: string): MacroOdds | null {
   const topic: MacroTopic | null = label.includes("FOMC") ? "FOMC" : label.includes("CPI") ? "CPI" : null;
   if (!topic) return null;
   const end = Date.parse(endsAt);
@@ -149,6 +155,7 @@ export interface MacroHedgeEstimate {
   url: string;
 }
 
+export const MIN_HEDGE_PRICE = 0.05;
 const MAX_HEDGE_PRICE = 0.9;
 
 /** Fed stance of an outcome label: +1 per 25bp hike, -1 per 25bp cut, one extra step for "more than". */
@@ -169,7 +176,7 @@ function size(
   price: number,
   loss: number,
 ): MacroHedgeEstimate | null {
-  if (!(price > 0) || price >= MAX_HEDGE_PRICE) return null;
+  if (!(price >= MIN_HEDGE_PRICE) || price >= MAX_HEDGE_PRICE) return null;
   const contracts = Math.ceil(loss / (1 - price));
   return {
     topic: odds.topic,
@@ -197,11 +204,15 @@ export function macroHedgeEstimate(odds: MacroOdds, lossAtLiqUsd: number, positi
   if (odds.ladder) {
     // "Above x%": a long fears a hot print (YES on a rung the market thinks unlikely),
     // a short fears a cool one (NO on a rung the market thinks likely).
-    const candidates = odds.outcomes.filter((o) => (long ? o.probability < 0.5 : o.probability > 0.5));
+    const candidates = odds.outcomes.filter((o) => {
+      if (!(long ? o.probability < 0.5 : o.probability > 0.5)) return false;
+      if (o.yesBid === null || !(o.yesBid > 0)) return false;
+      const p = long ? o.yesAsk : 1 - o.yesBid;
+      return p !== null && p >= MIN_HEDGE_PRICE && p < MAX_HEDGE_PRICE;
+    });
     const rung = [...candidates].sort((a, b) => Math.abs(a.probability - 0.5) - Math.abs(b.probability - 0.5))[0];
     if (!rung) return null;
-    const price = long ? rung.yesAsk : rung.yesBid === null ? null : 1 - rung.yesBid;
-    if (price === null) return null;
+    const price = long ? (rung.yesAsk as number) : 1 - (rung.yesBid as number);
     return size(odds, rung.label, long ? "YES" : "NO", long ? "hot" : "cool", price, lossAtLiqUsd);
   }
 
@@ -210,9 +221,48 @@ export function macroHedgeEstimate(odds: MacroOdds, lossAtLiqUsd: number, positi
   if (center === null) return null;
   const basket = odds.outcomes.filter((o) => {
     const s = fedStance(o.label);
-    return s !== null && (long ? s > center : s < center) && typeof o.yesAsk === "number";
+    return (
+      s !== null &&
+      (long ? s > center : s < center) &&
+      typeof o.yesBid === "number" &&
+      o.yesBid > 0 &&
+      typeof o.yesAsk === "number" &&
+      o.yesAsk >= MIN_HEDGE_PRICE
+    );
   });
   if (basket.length === 0) return null;
   const price = basket.reduce((sum, o) => sum + (o.yesAsk as number), 0);
   return size(odds, basket.map((o) => o.label).join(" or "), "YES", long ? "hawkish" : "dovish", price, lossAtLiqUsd);
+}
+
+export interface MacroRiskCandidate {
+  catalyst: { kind: string; label: string; startsAt: string; endsAt: string };
+  level: string;
+  distanceToLiq: number | null;
+}
+
+export function pickMacroHedge(
+  assessments: readonly MacroRiskCandidate[],
+  odds: readonly MacroOdds[] | null,
+  notionalUsd: number,
+  positionSide: 1 | -1,
+  contestedBelow = CONTESTED_BELOW,
+): MacroHedgeEstimate | null {
+  if (!odds || odds.length === 0 || !(notionalUsd > 0)) return null;
+  const risky = assessments
+    .filter((a): a is MacroRiskCandidate & { distanceToLiq: number } =>
+      a.catalyst.kind === "macro" && a.level !== "safe" && a.distanceToLiq !== null,
+    )
+    .sort((a, b) => Date.parse(a.catalyst.startsAt) - Date.parse(b.catalyst.startsAt));
+
+  let fallback: MacroHedgeEstimate | null = null;
+  for (const a of risky) {
+    const macroOdds = oddsForCatalyst(odds, a.catalyst.label, a.catalyst.endsAt);
+    if (!macroOdds) continue;
+    const hedge = macroHedgeEstimate(macroOdds, notionalUsd * a.distanceToLiq, positionSide);
+    if (!hedge) continue;
+    if (macroOdds.consensus < contestedBelow) return hedge;
+    fallback ??= hedge;
+  }
+  return fallback;
 }

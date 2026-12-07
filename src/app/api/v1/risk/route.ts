@@ -12,6 +12,10 @@ export const maxDuration = 60;
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
+};
+
+const CACHE_HEADERS = {
+  ...CORS_HEADERS,
   "Cache-Control": "public, max-age=120, s-maxage=300, stale-while-revalidate=600",
 };
 
@@ -42,12 +46,12 @@ export async function GET(req: Request) {
       throw new HttpError(400, `${symbol} max leverage on Phoenix is ${market.maxLeverage}x.`, "leverage_exceeds_max");
     }
     countUsage("market_views");
-    return Response.json(evaluatePreTradeRisk(market, side, leverage), { headers: CORS_HEADERS });
+    return Response.json(evaluatePreTradeRisk(market, side, leverage), { headers: CACHE_HEADERS });
   } catch (e) {
     const res = errorJson(e);
     return new Response(res.body, {
       status: res.status,
-      headers: { "content-type": "application/json", ...CORS_HEADERS },
+      headers: { "content-type": "application/json", ...CORS_HEADERS, "Cache-Control": "no-store" },
     });
   }
 }
