@@ -1,4 +1,4 @@
-import type { AssetClass, Position } from "../types";
+import type { AssetClass, LiquidationSource, Position } from "../types";
 import { quoteToUsd, tokenAmount, type MarketConfig, type RawSubaccount, type TraderStateResponse } from "./client";
 
 export function assetClassOf(market: MarketConfig | undefined): AssetClass {
@@ -20,8 +20,10 @@ export function assetClassOf(market: MarketConfig | undefined): AssetClass {
 
 export const maxLeverageOf = (market: MarketConfig | undefined) => market?.leverageTiers[0]?.maxLeverage ?? 1;
 
-function liquidationPriceOf(raw: number | null): number | null {
-  return raw !== null && Number.isFinite(raw) && raw > 0 ? raw : null;
+function liquidationOf(raw: number | null): { liquidationPrice: number | null; liquidationSource: LiquidationSource } {
+  if (raw === null || !Number.isFinite(raw)) return { liquidationPrice: null, liquidationSource: "unknown" };
+  if (raw <= 0) return { liquidationPrice: null, liquidationSource: "none" };
+  return { liquidationPrice: raw, liquidationSource: "exchange" };
 }
 
 /**
@@ -72,7 +74,7 @@ function mapSubaccount(
       maxLeverage,
       maintenanceMargin:
         tokenAmount(r.margin?.maintenanceMargin) ?? (r.notional / maxLeverage) * (maintenanceBps / 10_000),
-      liquidationPrice: liquidationPriceOf(tokenAmount(r.margin?.liquidationPrice)),
+      ...liquidationOf(tokenAmount(r.margin?.liquidationPrice)),
     };
   });
 }

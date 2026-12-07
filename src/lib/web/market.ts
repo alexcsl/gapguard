@@ -24,9 +24,9 @@ export interface EventRisk {
   p50: number;
   p90: number;
   max: number;
-  /** Highest leverage at which no past event reached liquidation. */
-  safeLong: number;
-  safeShort: number;
+  /** Highest leverage at which no past event reached liquidation, or null if none survived or there are no samples. */
+  safeLong: number | null;
+  safeShort: number | null;
 }
 
 export interface MarketInfo {
@@ -96,8 +96,8 @@ export async function marketRisk(symbol: string): Promise<MarketRisk> {
       p50: s.p50,
       p90: s.p90,
       max: s.max,
-      safeLong: maxSurvivingLeverage(adverseMoves(s, 1), 1, info.maintenance, info.maxLeverage),
-      safeShort: maxSurvivingLeverage(adverseMoves(s, -1), -1, info.maintenance, info.maxLeverage),
+      safeLong: s.samples > 0 ? maxSurvivingLeverage(adverseMoves(s, 1), 1, info.maintenance, info.maxLeverage) : null,
+      safeShort: s.samples > 0 ? maxSurvivingLeverage(adverseMoves(s, -1), -1, info.maintenance, info.maxLeverage) : null,
     };
   });
   return { ...info, generatedAt: new Date().toISOString(), catalysts, events };

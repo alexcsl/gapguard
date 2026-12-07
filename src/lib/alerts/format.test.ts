@@ -80,6 +80,19 @@ describe("formatAlert", () => {
     ]);
   });
 
+  it("renders a danger-now alert without a catalyst cleanly", () => {
+    const a = fixtureAssessment({
+      level: "danger",
+      distanceToLiq: 0.01,
+      catalyst: fixtureCatalyst({ label: "", startsAt: "", endsAt: "" }),
+      reasons: [],
+    });
+    const msg = formatAlert(a, { now: NOW, appUrl: "https://x.y", fix: null, reason: "near_liq", muteData: "mute:3" });
+    expect(msg.text).toBe(
+      ["<b>DANGER NOW: AVGO long 10.0x</b>", "Liquidation is 1.0% away from mark.", "", "Wallet BdHB...8BBA"].join("\n"),
+    );
+  });
+
   it("moves localhost links into the text for Telegram", () => {
     const msg = formatAlert(fixtureAssessment(), { now: NOW, appUrl: "http://localhost:3000", fix, muteData: "mute:7" });
     const tg = toTelegram(msg);

@@ -4,7 +4,7 @@ import { asyncStore, openStore, type Store } from "../store";
 import { NOW, WALLET, fixtureAssessment, fixtureCatalyst, fixturePosition, fixtureScan } from "./fixtures";
 import type { AlertMessage } from "./format";
 import { muteAlert, runTick } from "./runner";
-import { NEAR_LIQ_REPEAT_MS, catalystKey, inLeadWindow, planAlerts, type PlanOptions } from "./schedule";
+import { NEAR_LIQ_REPEAT_MS, catalystKey, inLeadWindow, nearLiqKey, planAlerts, type PlanOptions } from "./schedule";
 
 const CHAT = "100";
 const opts = (over: Partial<PlanOptions> = {}): PlanOptions => ({ chatId: CHAT, leadMinutes: 120, now: NOW, ...over });
@@ -83,6 +83,55 @@ describe("planAlerts", () => {
     const later = new Date(NOW.getTime() + NEAR_LIQ_REPEAT_MS + 60_000);
     expect(planAlerts(scan, opts({ now: later }), store)).toHaveLength(1);
     expect(planAlerts(scanAt(600, "watch", 0.025), opts(), store)).toHaveLength(0);
+  });
+
+  it("sends near_liq even when a position has no catalysts", () => {
+    const pos = fixturePosition({ markPrice: 400, liquidationPrice: 396 });
+    const scan = fixtureScan([], pos);
+    const planned = planAlerts(scan, opts(), store);
+    expect(planned).toHaveLength(1);
+    expect(planned[0].reason).toBe("near_liq");
+    expect(planned[0].level).toBe("danger");
+    expect(planned[0].assessment.distanceToLiq).toBeCloseTo(0.01, 10);
+    expect(planned[0].key).toEqual(nearLiqKey(CHAT, WALLET, "AVGO", 0));
+
+    const safeNone = fixtureScan([], fixturePosition({ markPrice: 400, liquidationPrice: null, liquidationSource: "none" }));
+    expect(planAlerts(safeNone, opts(), store)).toHaveLength(0);
+  });
+
+  it("includes subaccountIndex in catalyst and near_liq alert keys", () => {
+    const a0 = fixtureAssessment({
+      level: "danger",
+      distanceToLiq: 0.015,
+      position: fixturePosition({ subaccountIndex: 0 }),
+      catalyst: fixtureCatalyst({ startsAt: at(100) }),
+    });
+    const a2 = fixtureAssessment({
+      level: "danger",
+      distanceToLiq: 0.015,
+      position: fixturePosition({ subaccountIndex: 2 }),
+      catalyst: fixtureCatalyst({ startsAt: at(100) }),
+    });
+    expect(catalystKey(CHAT, a0).symbol).toBe("AVGO:0");
+    expect(catalystKey(CHAT, a2).symbol).toBe("AVGO:2");
+    expect(nearLiqKey(CHAT, WALLET, "AVGO", 0).symbol).toBe("AVGO:0");
+    expect(nearLiqKey(CHAT, WALLET, "AVGO", 2).symbol).toBe("AVGO:2");
+
+    const scan = {
+      wallet: WALLET,
+      scannedAt: NOW.toISOString(),
+      horizonDays: 14,
+      positions: [
+        { position: a0.position, assessments: [a0], worst: a0, fixes: [] },
+        { position: a2.position, assessments: [a2], worst: a2, fixes: [] },
+      ],
+    };
+    const first = planAlerts(scan, opts(), store);
+    expect(first).toHaveLength(4);
+    for (const p of first.filter((x) => x.key.symbol === "AVGO:0")) store.recordAlert(p.key, p.level, NOW);
+    const second = planAlerts(scan, opts(), store);
+    expect(second).toHaveLength(2);
+    expect(second.every((x) => x.key.symbol === "AVGO:2")).toBe(true);
   });
 });
 

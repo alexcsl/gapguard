@@ -59,7 +59,8 @@ export async function runCheck(data: PhoenixDataClient, req: CheckRequest, appUr
     const hits = hitsAtLeverage(adverseMoves(stats, req.side), lev, req.side, m);
     const safe = maxSurvivingLeverage(adverseMoves(stats, req.side), req.side, m, maxLev);
     const thin = n < MIN_SAMPLES_FOR_HIT_RATE ? " (few events, rough guide)" : "";
-    lines.push(`${hits} of ${n} past ${NOUN[kind]} would have liquidated it. None would have at ${safe}x or less${thin}.`);
+    const safeLine = safe === null ? `Even 1x would have been liquidated${thin}.` : `None would have at ${safe}x or less${thin}.`;
+    lines.push(`${hits} of ${n} past ${NOUN[kind]} would have liquidated it. ${safeLine}`);
   }
   const next = (await data.loadCatalysts(req.symbol, 14, now)).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).slice(0, 3);
   if (next.length) lines.push("", "<b>Next</b>", ...next.map((c) => `- ${escapeHtml(c.label)}, ${formatWhen(c.startsAt, now)}`));

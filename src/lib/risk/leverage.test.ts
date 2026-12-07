@@ -26,13 +26,21 @@ describe("leverage", () => {
   it("finds the highest leverage that survived every past move", () => {
     const moves = [-0.13, -0.02, 0.04];
     const lev = maxSurvivingLeverage(moves, 1, m, 10);
-    expect(hitsAtLeverage(moves, lev, 1, m)).toBe(0);
-    expect(hitsAtLeverage(moves, lev + 0.5, 1, m)).toBeGreaterThan(0);
+    expect(lev).toBe(5.5);
+    expect(hitsAtLeverage(moves, lev!, 1, m)).toBe(0);
+    expect(hitsAtLeverage(moves, lev! + 0.5, 1, m)).toBeGreaterThan(0);
     expect(maxSurvivingLeverage([0.2], 1, m, 10)).toBe(10);
   });
 
+  it("returns null when even 1x is liquidated", () => {
+    expect(maxSurvivingLeverage([1.0], -1, m, 10)).toBeNull();
+    expect(maxSurvivingLeverage([0.8], -1, m, 10)).toBe(1);
+    expect(maxSurvivingLeverage([], 1, m, 10)).toBe(10);
+  });
+
   it("allows a number of hits when asked", () => {
-    const moves = [-0.3, -0.05, -0.01];
-    expect(maxSurvivingLeverage(moves, 1, m, 10, 1)).toBeGreaterThan(maxSurvivingLeverage(moves, 1, m, 10));
+    const moves = [-0.3, -0.06, -0.01];
+    expect(maxSurvivingLeverage(moves, 1, m, 10, 1)).toBe(9);
+    expect(maxSurvivingLeverage(moves, 1, m, 10)).toBe(2.5);
   });
 });

@@ -125,6 +125,13 @@ describe("assessRisk", () => {
     expect(fixPlans(a)).toEqual([]);
   });
 
+  it("has no liquidation and stays safe when Phoenix reports no liquidation", () => {
+    const a = assessRisk(position({ collateral: 100, liquidationPrice: null, liquidationSource: "none" }), earnings, stats([-0.5, -0.5, -0.5]));
+    expect(a.distanceToLiq).toBeNull();
+    expect(a.level).toBe("safe");
+    expect(fixPlans(a)).toEqual([]);
+  });
+
   it("explains two-sided magnitude when past moves were only in the opposite direction", () => {
     const a = assessRisk(position({ liquidationPrice: 97 }), weekend, stats([0.04, 0.05, 0.06], { kind: "weekend" }));
     expect(a.level).toBe("danger");
@@ -151,6 +158,29 @@ describe("fixPlans", () => {
     const reduce = fixPlans(a).filter((p) => p.kind === "reduce");
     expect(reduce.length).toBeGreaterThan(0);
     for (const plan of reduce) expect(plan.sizeDelta).toBeGreaterThan(0);
+  });
+
+  it("sizes add_collateral to clear 2x bound and reach safe when history is thin", () => {
+    const p = position({ collateral: 200 });
+    const s = stats([], { kind: "earnings" });
+    const a = assessRisk(p, earnings, s);
+    expect(a.level).toBe("watch");
+    const add = fixPlans(a).find((x) => x.kind === "add_collateral");
+    expect(add).toBeDefined();
+    expect(add!.newDistanceToLiq!).toBeGreaterThan(0.2);
+    const fixed = { ...p, collateral: p.collateral + add!.collateralDelta };
+    expect(assessRisk(fixed, earnings, s).level).toBe("safe");
+  });
+
+  it("clamps add_collateral at full collateral when 2x bound exceeds 100% for a long", () => {
+    const p = position({ maxLeverage: 2, collateral: 300, maintenanceMargin: 250 });
+    const s = stats([], { kind: "weekend" });
+    const a = assessRisk(p, weekend, s);
+    expect(a.level).toBe("danger");
+    const add = fixPlans(a).find((x) => x.kind === "add_collateral");
+    expect(add).toBeDefined();
+    expect(add!.collateralDelta).toBe(700);
+    expect(add!.newDistanceToLiq).toBeNull();
   });
 });
 

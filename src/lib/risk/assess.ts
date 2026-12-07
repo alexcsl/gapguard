@@ -61,7 +61,7 @@ export function hitRate(stats: GapStats, size: number, distance: number | null):
   return sideHits(stats, size, distance) / stats.moves.length;
 }
 
-export function generalBound(p: Position, c: Catalyst): GeneralBound {
+export function generalBound(p: Pick<Position, "assetClass" | "maxLeverage">, c: Pick<Catalyst, "kind">): GeneralBound {
   const cap = p.maxLeverage > 0 ? 1 / p.maxLeverage : EARNINGS_FALLBACK_MOVE;
   if (c.kind === "earnings") {
     return { value: EARNINGS_FALLBACK_MOVE, reason: `assuming a ${pct(EARNINGS_FALLBACK_MOVE)} earnings move as a guide` };
@@ -76,11 +76,16 @@ export function generalBound(p: Position, c: Catalyst): GeneralBound {
   return { value: cap, reason: `using a ${pct(cap)} move (one max leverage step) as a guide` };
 }
 
-export function largestMove(stats: GapStats): number {
+export function largestMove(stats: Pick<GapStats, "moves" | "max">): number {
   return Math.max(Math.abs(stats.max), ...stats.moves.map((m) => Math.abs(m)));
 }
 
-export function classify(distance: number | null, rate: number | null, stats: GapStats, bound: GeneralBound): RiskLevel {
+export function classify(
+  distance: number | null,
+  rate: number | null,
+  stats: Pick<GapStats, "samples" | "moves" | "p90" | "max">,
+  bound: GeneralBound,
+): RiskLevel {
   if (distance === null) return "safe";
   const hasHistory = stats.samples > 0 && stats.moves.length > 0;
   const enough = stats.samples >= MIN_SAMPLES_FOR_HIT_RATE;

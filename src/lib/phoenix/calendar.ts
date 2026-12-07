@@ -62,12 +62,14 @@ function segmentToUtc(date: string, seg: CalendarSegment): [number, number] {
   return [start, end];
 }
 
+const LOOKAROUND_DAYS = 5;
+
 /** Merged closed (INTERNAL / inactive) periods of at least 12h overlapping [fromMs, toMs]. */
 export function closedWindows(cal: PhoenixCalendar, fromMs: number, toMs: number): ClosedWindow[] {
   const key = closedKey(cal);
   const segments: [number, number, string][] = [];
-  const last = nyDate(toMs + DAY);
-  for (let d = nyDate(fromMs - 5 * DAY); d <= last; d = addDays(d, 1)) {
+  const last = nyDate(toMs + LOOKAROUND_DAYS * DAY);
+  for (let d = nyDate(fromMs - LOOKAROUND_DAYS * DAY); d <= last; d = addDays(d, 1)) {
     for (const seg of daySchedule(cal, d)[key] ?? []) segments.push([...segmentToUtc(d, seg), d]);
   }
   segments.sort((a, b) => a[0] - b[0]);

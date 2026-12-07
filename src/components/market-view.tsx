@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { oddsForCatalyst } from "@/lib/kalshi";
-import { distanceAtLeverage, hitsAtLeverage, type Side } from "@/lib/risk/leverage";
-import type { RiskLevel } from "@/lib/types";
+import { distanceAtLeverage, type Side } from "@/lib/risk/leverage";
 import type { EventRisk, MarketRisk } from "@/lib/web/market";
+import { evaluateEventRisk } from "@/lib/web/risk-api";
 import { countdown, eventNoun, pct, price, signedPct, usd, utcDateTime } from "@/lib/web/format";
 import { useNow } from "@/lib/web/use-now";
 import { MacroOddsLine, useMacroOdds } from "./macro-odds";
@@ -17,14 +17,6 @@ export const BOT_URL = "https://t.me/Gapguard_SOL_Bot";
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: MarketRisk };
 
 const KIND_LABEL: Record<EventRisk["kind"], string> = { earnings: "Earnings", weekend: "Weekend close" };
-
-function verdict(hits: number, n: number, distance: number | null, ev: EventRisk): RiskLevel {
-  if (distance === null) return "safe";
-  if (n >= 3 && hits / n >= 0.25) return "danger";
-  if (n > 0 && distance <= ev.p90) return "danger";
-  if (hits > 0) return "watch";
-  return "safe";
-}
 
 function segment(active: boolean) {
   return `h-9 flex-1 rounded-md px-3 text-sm font-medium ${active ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"} ${focusRing}`;
@@ -40,6 +32,8 @@ export function MarketView({ symbol }: { symbol: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    setState({ status: "loading" });
+    setKindIndex(0);
     fetch(`/api/market/${encodeURIComponent(symbol)}`)
       .then(async (r) => {
         const body = await r.json();
@@ -48,6 +42,8 @@ export function MarketView({ symbol }: { symbol: string }) {
       })
       .then((data) => {
         if (cancelled) return;
+        const defaultIdx = data.events.findIndex((e) => e.samples > 0);
+        setKindIndex(defaultIdx >= 0 ? defaultIdx : 0);
         setState({ status: "ready", data });
         setLev((l) => Math.min(l, data.maxLeverage));
       })
@@ -58,19 +54,30 @@ export function MarketView({ symbol }: { symbol: string }) {
   }, [symbol]);
 
   const data = state.status === "ready" ? state.data : null;
-  const ev = data?.events[kindIndex] ?? null;
+  const ev = data?.events[kindIndex] ?? data?.events[0] ?? null;
   const result = useMemo(() => {
     if (!data || !ev) return null;
-    const moves = ev.moves.map((m) => m.move);
     const distance = distanceAtLeverage(lev, side, data.maintenance);
-    const hits = hitsAtLeverage(moves, lev, side, data.maintenance);
-    return { distance, hits, n: moves.length, level: verdict(hits, moves.length, distance, ev) };
+    const summary = evaluateEventRisk(data, ev, side, lev);
+    const otherSideHit =
+      summary.level !== "safe" &&
+      summary.hits === 0 &&
+      distance !== null &&
+      ev.moves.some((m) => Math.abs(m.move) >= distance - 1e-12);
+    return { distance, hits: summary.hits, n: summary.samples, level: summary.level, otherSideHit };
   }, [data, ev, lev, side]);
 
   if (state.status === "loading") {
     return (
       <div className="space-y-4 pt-8" aria-busy="true">
-        <Skeleton className="h-8 w-40" />
+        <div>
+          <Link href="/board" className={`text-sm text-muted hover:text-fg ${focusRing}`}>
+            Markets
+          </Link>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tighter sm:text-4xl">
+            <span className="font-mono">{symbol}</span>
+          </h1>
+        </div>
         <Skeleton className="h-4 w-72" />
         <Skeleton className="h-64 w-full" />
         <p className="text-sm text-muted">Measuring every past earnings report and weekend for {symbol}. The first load can take up to a minute.</p>
@@ -83,7 +90,7 @@ export function MarketView({ symbol }: { symbol: string }) {
         <p className="font-semibold">Could not load {symbol}</p>
         <p className="mt-1 text-sm text-muted">{state.message}</p>
         <Link href="/board" className={`${buttonClass.secondary} mt-4`}>
-          Back to the board
+          Back to Markets
         </Link>
       </Panel>
     );
@@ -181,9 +188,20 @@ export function MarketView({ symbol }: { symbol: string }) {
                       ? `No past ${eventNoun(ev.kind, 2)} on record`
                       : `${result.hits} of ${result.n} past ${eventNoun(ev.kind, result.n)} would have liquidated it`}
                   </p>
-                  {safe !== null && result.n > 0 && (
+                  {result.otherSideHit && result.distance !== null && (
+                    <p className="text-xs text-muted">
+                      A past move the other way was larger than {pct(result.distance)}; gaps are treated as two-sided.
+                    </p>
+                  )}
+                  {result.n > 0 && (
                     <p className="text-sm text-muted">
-                      Highest leverage that survived every one: <span className="font-mono text-fg">{safe.toFixed(1)}x {sideWord}</span>
+                      {safe !== null ? (
+                        <>
+                          Highest leverage that survived every one: <span className="font-mono text-fg">{safe.toFixed(1)}x {sideWord}</span>
+                        </>
+                      ) : (
+                        <>Even 1.0x {sideWord} was liquidated by a past move.</>
+                      )}
                     </p>
                   )}
                   {result.n > 0 && result.n < 3 && <p className="text-xs text-warn">Only {result.n} past events; treat this as a rough guide.</p>}
@@ -204,7 +222,7 @@ export function MarketView({ symbol }: { symbol: string }) {
                 <p className="mt-1 text-xs text-faint">
                   Phoenix mark candles (30m around CPI releases, 1h otherwise).
                   {ev.moves.some((m) => m.source === "nasdaq_daily_close_to_open") &&
-                    ` Faded bars are Nasdaq daily close-to-open gaps from before Phoenix listed ${d.symbol}; they miss after-hours extremes, so they can understate the move.`}
+                    ` Hatched bars are Nasdaq daily close-to-open gaps from before Phoenix listed ${d.symbol}; they miss after-hours extremes, so they can understate the move.`}
                 </p>
               </div>
             )}

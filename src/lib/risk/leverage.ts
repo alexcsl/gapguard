@@ -21,10 +21,10 @@ export function hitsAtLeverage(moves: number[], leverage: number, side: Side, m:
   return countHits(moves, side, distanceAtLeverage(leverage, side, m));
 }
 
-/** Highest leverage, in 0.5x steps up to maxLeverage, at which at most `allowedHits` past moves reach liquidation. */
-export function maxSurvivingLeverage(moves: number[], side: Side, m: number, maxLeverage: number, allowedHits = 0): number {
-  for (let lev = Math.floor(maxLeverage / LEVERAGE_STEP) * LEVERAGE_STEP; lev > 1; lev -= LEVERAGE_STEP) {
+/** Highest leverage, in 0.5x steps down to 1x, at which at most `allowedHits` past moves reach liquidation, or null if none survives. */
+export function maxSurvivingLeverage(moves: number[], side: Side, m: number, maxLeverage: number, allowedHits = 0): number | null {
+  for (let lev = Math.floor(maxLeverage / LEVERAGE_STEP) * LEVERAGE_STEP; lev >= 1; lev -= LEVERAGE_STEP) {
     if (hitsAtLeverage(moves, lev, side, m) <= allowedHits) return lev;
   }
-  return 1;
+  return null;
 }

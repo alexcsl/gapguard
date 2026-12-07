@@ -1,4 +1,4 @@
-import type { FixPlan, RiskAssessment } from "../types";
+import { MIN_SAMPLES_FOR_HIT_RATE, type FixPlan, type RiskAssessment } from "../types";
 import { classify, generalBound, hitRate, largestMove, pct, sideHits } from "./assess";
 import { collateralForDistance, projectDistance } from "./liquidation";
 
@@ -40,7 +40,8 @@ export function fixPlans(a: RiskAssessment): FixPlan[] {
     }, newSize);
   }
 
-  const target = Math.max(largestMove(a.stats), bound.value) * COLLATERAL_MARGIN;
+  const floor = a.stats.samples < MIN_SAMPLES_FOR_HIT_RATE ? 2 * bound.value : bound.value;
+  const target = Math.max(largestMove(a.stats), floor) * COLLATERAL_MARGIN;
   const collateralDelta = Math.ceil(collateralForDistance(p, target));
   if (collateralDelta > 0) {
     const newDistanceToLiq = projectDistance(p, p.size, collateralDelta);

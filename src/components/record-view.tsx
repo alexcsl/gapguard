@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PublicCall, PublicRecord } from "@/lib/record";
 import type { RiskLevel } from "@/lib/types";
-import { pct, shortDate, signedPct, usd, utcDateTime } from "@/lib/web/format";
+import { leverage, pct, shortDate, signedPct, usd, utcDateTime } from "@/lib/web/format";
 import { LevelBadge, Panel, Skeleton, buttonClass } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; events: PublicRecord[] };
@@ -69,8 +69,48 @@ function titleOf(e: PublicRecord, all: PublicRecord[]): string {
   return `${e.label}: ${shown}${symbols.length > 3 ? ` and ${symbols.length - 3} more` : ""}`;
 }
 
+function CallsTable({ calls, e }: { calls: PublicCall[]; e: PublicRecord }) {
+  return (
+    <table className="w-full text-sm">
+      <thead className="text-left text-xs text-muted">
+        <tr>
+          <th scope="col" className="px-4 py-2 font-medium">Position</th>
+          <th scope="col" className="px-3 py-2 font-medium">Call</th>
+          <th scope="col" className="hidden px-3 py-2 text-right font-medium sm:table-cell">Liq. distance</th>
+          <th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">Before</th>
+          <th scope="col" className="px-4 py-2 font-medium">After</th>
+        </tr>
+      </thead>
+      <tbody>
+        {calls.map((c, i) => {
+          const o = outcomeText(c, e);
+          return (
+            <tr key={i} className="border-t border-border align-top">
+              <td className="px-4 py-2.5">
+                <Link href={`/m/${c.symbol}`} className="font-mono font-semibold hover:underline">
+                  {c.symbol}
+                </Link>
+                <span className="block text-xs text-muted">
+                  {c.side} {leverage(c.leverage ?? Number.NaN)}, {usd(c.notional, true)}
+                </span>
+              </td>
+              <td className="px-3 py-2.5">
+                <LevelBadge level={c.level as RiskLevel} />
+              </td>
+              <td className="hidden px-3 py-2.5 text-right font-mono sm:table-cell">{pct(c.distance)}</td>
+              <td className="hidden px-3 py-2.5 text-muted md:table-cell">{exitText(c, e.status)}</td>
+              <td className={`px-4 py-2.5 ${o.cls}`}>{o.text}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 function EventCard({ e, title, index }: { e: PublicRecord; title: string; index: number }) {
   const flagged = e.calls.filter((c) => c.level !== "safe");
+  const wrongSafe = e.calls.filter((c) => c.level === "safe" && c.outcome?.reached);
   const safeCount = e.calls.length - flagged.length;
   return (
     <Panel className="overflow-hidden" index={index}>
@@ -82,41 +122,14 @@ function EventCard({ e, title, index }: { e: PublicRecord; title: string; index:
         <p className="text-xs text-muted">{statusText(e)}</p>
         <Headline e={e} />
       </div>
-      {flagged.length > 0 && (
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted">
-            <tr>
-              <th scope="col" className="px-4 py-2 font-medium">Position</th>
-              <th scope="col" className="px-3 py-2 font-medium">Call</th>
-              <th scope="col" className="hidden px-3 py-2 text-right font-medium sm:table-cell">Liq. distance</th>
-              <th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">Before</th>
-              <th scope="col" className="px-4 py-2 font-medium">After</th>
-            </tr>
-          </thead>
-          <tbody>
-            {flagged.map((c, i) => {
-              const o = outcomeText(c, e);
-              return (
-                <tr key={i} className="border-t border-border align-top">
-                  <td className="px-4 py-2.5">
-                    <Link href={`/m/${c.symbol}`} className="font-mono font-semibold hover:underline">
-                      {c.symbol}
-                    </Link>
-                    <span className="block text-xs text-muted">
-                      {c.side} {c.leverage}x, {usd(c.notional, true)}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <LevelBadge level={c.level as RiskLevel} />
-                  </td>
-                  <td className="hidden px-3 py-2.5 text-right font-mono sm:table-cell">{pct(c.distance)}</td>
-                  <td className="hidden px-3 py-2.5 text-muted md:table-cell">{exitText(c, e.status)}</td>
-                  <td className={`px-4 py-2.5 ${o.cls}`}>{o.text}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      {flagged.length > 0 && <CallsTable calls={flagged} e={e} />}
+      {wrongSafe.length > 0 && (
+        <details className="border-t border-border">
+          <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-muted hover:text-fg">
+            Safe calls that were wrong ({wrongSafe.length})
+          </summary>
+          <CallsTable calls={wrongSafe} e={e} />
+        </details>
       )}
       {safeCount > 0 && (
         <p className="border-t border-border px-4 py-3 text-xs text-muted">

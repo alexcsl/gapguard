@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { distanceAtLeverage, hitsAtLeverage } from "@/lib/risk/leverage";
 import { marketRisk, type MarketRisk } from "@/lib/web/market";
+import { adverseMove } from "@/lib/web/risk-api";
 
 export const runtime = "nodejs";
 export const alt = "Gap risk for a Phoenix perp";
@@ -15,16 +16,18 @@ function withTimeout<T>(p: Promise<T>): Promise<T | null> {
 }
 
 function lines(d: MarketRisk | null): { big: string; small: string } {
-  const ev = d?.events[0];
+  const ev = d?.events.find((e) => e.moves.length > 0) ?? d?.events[0];
   if (!d || !ev || ev.moves.length === 0) return { big: "Gap risk before earnings and weekend closes", small: "Phoenix perps" };
   const noun = ev.kind === "earnings" ? "earnings reports" : "weekends";
   const lev = Math.min(SAMPLE_LEVERAGE, d.maxLeverage);
-  const moves = ev.moves.map((m) => m.move);
+  const moves = ev.moves.map((m) => adverseMove(m, 1));
   const hits = hitsAtLeverage(moves, lev, 1, d.maintenance);
   const dist = distanceAtLeverage(lev, 1, d.maintenance);
+  const safeLong = ev.safeLong !== null ? `${ev.safeLong.toFixed(1)}x long` : "none long";
+  const safeShort = ev.safeShort !== null ? `${ev.safeShort.toFixed(1)}x short` : "none short";
   return {
     big: `A ${lev}x long would have been liquidated by ${hits} of ${moves.length} past ${noun}`,
-    small: `Largest move ${(ev.max * 100).toFixed(1)}%${dist ? `, liquidation at -${(dist * 100).toFixed(1)}%` : ""}. Survived every one: ${ev.safeLong.toFixed(1)}x long, ${ev.safeShort.toFixed(1)}x short.`,
+    small: `Largest move ${(ev.max * 100).toFixed(1)}%${dist ? `, liquidation at -${(dist * 100).toFixed(1)}%` : ""}. Survived every one: ${safeLong}, ${safeShort}.`,
   };
 }
 

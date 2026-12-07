@@ -1,5 +1,6 @@
 import { catalystGroup } from "./exchange";
 import type { CandleBar } from "./phoenix/client";
+import { currentLiquidationPrice, distanceToLiquidation } from "./risk/liquidation";
 import type { PositionScan } from "./scan";
 import type { Catalyst, RiskLevel } from "./types";
 
@@ -124,7 +125,7 @@ export function capture(
               leverage: p.leverage,
               notional: size * p.markPrice,
               mark: p.markPrice,
-              liqPrice: p.liquidationPrice,
+              liqPrice: currentLiquidationPrice(p),
               distance: a.distanceToLiq,
               level: a.level,
               hitRate: a.historicalHitRate,
@@ -182,7 +183,7 @@ export function resolveCall(c: Call, bars: CandleBar[], now: Date): CallOutcome 
 export interface PublicCall {
   symbol: string;
   side: "long" | "short";
-  leverage: number;
+  leverage: number | null;
   notional: number;
   distance: number | null;
   level: RiskLevel;
@@ -233,18 +234,34 @@ export function toPublic(r: CatalystRecord, now: Date): PublicRecord {
   const status = resolved ? "resolved" : Date.parse(r.startsAt) <= now.getTime() ? "live" : "upcoming";
   const calls = r.calls
     .map(
-      (c): PublicCall => ({
-        symbol: c.symbol,
-        side: c.side > 0 ? "long" : "short",
-        leverage: Math.round(c.leverage * 10) / 10,
-        notional: Math.round(c.notional),
-        distance: c.distance,
-        level: c.level,
-        hitRate: c.hitRate,
-        samples: c.samples,
-        exit: c.exit ?? null,
-        outcome: c.outcome ? { baseline: c.outcome.baseline, worstPrice: c.outcome.worstPrice, adverseMove: c.outcome.adverseMove, reached: c.outcome.reached } : null,
-      }),
+      (c): PublicCall => {
+        const distance =
+          c.outcome && c.liqPrice !== null && c.outcome.baseline > 0
+            ? distanceToLiquidation(c.side, c.outcome.baseline, c.liqPrice)
+            : c.distance;
+        return {
+          symbol: c.symbol,
+          side: c.side > 0 ? "long" : "short",
+          leverage:
+            typeof c.leverage === "number" && Number.isFinite(c.leverage) && c.leverage > 0
+              ? Math.round(c.leverage * 10) / 10
+              : null,
+          notional: Math.round(c.notional),
+          distance,
+          level: c.level,
+          hitRate: c.hitRate,
+          samples: c.samples,
+          exit: c.exit ?? null,
+          outcome: c.outcome
+            ? {
+                baseline: c.outcome.baseline,
+                worstPrice: c.outcome.worstPrice,
+                adverseMove: c.outcome.adverseMove,
+                reached: c.outcome.reached,
+              }
+            : null,
+        };
+      },
     )
     .sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] || (a.distance ?? Infinity) - (b.distance ?? Infinity));
   const lastEnd = Math.max(Date.parse(r.startsAt), ...r.calls.map((c) => Date.parse(c.catalystEndsAt)));

@@ -3,6 +3,7 @@ import type { Position } from "../types";
 import {
   collateralForDistance,
   collateralForLiquidationPrice,
+  currentLiquidationPrice,
   distanceToLiquidation,
   effectiveCollateral,
   liquidationPrice,
@@ -72,6 +73,15 @@ describe("calibration", () => {
     expect(effectiveCollateral(p)).toBe(100);
     expect(projectLiquidationPrice(p, p.size)).toBeCloseTo(900 / 9.5, 10);
   });
+  it("returns null when Phoenix explicitly reports no liquidation price", () => {
+    const p = position({ liquidationPrice: null, liquidationSource: "none" });
+    expect(currentLiquidationPrice(p)).toBeNull();
+  });
+
+  it("uses local formula when liquidationSource is unknown", () => {
+    const p = position({ liquidationPrice: null, liquidationSource: "unknown" });
+    expect(currentLiquidationPrice(p)).toBeCloseTo(900 / 9.5, 10);
+  });
 });
 
 describe("distance and projections", () => {
@@ -93,5 +103,11 @@ describe("distance and projections", () => {
       const delta = collateralForDistance(p, 0.2);
       expect(projectDistance(p, p.size, delta)).toBeCloseTo(0.2, 10);
     }
+  });
+
+  it("clamps long target price at zero when distance exceeds 100%", () => {
+    const p = position({ size: 10, entryPrice: 100, markPrice: 100, collateral: 100 });
+    expect(collateralForDistance(p, 1.2)).toBe(900);
+    expect(projectLiquidationPrice(p, p.size, 900)).toBeNull();
   });
 });

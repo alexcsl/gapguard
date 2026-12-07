@@ -1,7 +1,7 @@
-import { riskEngine } from "../risk";
+import { currentLiquidationPrice, distanceToLiquidation, riskEngine } from "../risk";
 import { levelRank, type WalletScan } from "../scan";
 import type { AlertKey, Ledger } from "../store/types";
-import type { FixPlan, RiskAssessment, RiskLevel } from "../types";
+import type { Catalyst, FixPlan, Position, RiskAssessment, RiskLevel } from "../types";
 import { bestFix, type AlertReason } from "./format";
 
 export const NEAR_LIQ_DISTANCE = 0.02;
@@ -32,18 +32,42 @@ export function forceAssessment(a: RiskAssessment, level: RiskLevel | undefined)
   return level && levelRank(level) > levelRank(a.level) ? { ...a, level } : a;
 }
 
+function positionSymbolKey(symbol: string, subaccountIndex: number): string {
+  return `${symbol}:${subaccountIndex}`;
+}
+
 export function catalystKey(chatId: string, a: RiskAssessment): AlertKey {
   return {
     chatId,
     wallet: a.position.wallet,
-    symbol: a.position.symbol,
+    symbol: positionSymbolKey(a.position.symbol, a.position.subaccountIndex),
     kind: a.catalyst.kind,
     startsAt: a.catalyst.startsAt,
   };
 }
 
-export function nearLiqKey(chatId: string, wallet: string, symbol: string): AlertKey {
-  return { chatId, wallet, symbol, kind: NEAR_LIQ_KIND, startsAt: "" };
+export function nearLiqKey(chatId: string, wallet: string, symbol: string, subaccountIndex = 0): AlertKey {
+  return { chatId, wallet, symbol: positionSymbolKey(symbol, subaccountIndex), kind: NEAR_LIQ_KIND, startsAt: "" };
+}
+
+function nearLiqAssessment(position: Position, distanceToLiq: number): RiskAssessment {
+  const catalyst: Catalyst = {
+    symbol: position.symbol,
+    kind: "session_open",
+    startsAt: "",
+    endsAt: "",
+    label: "",
+    source: "phoenix_calendar",
+  };
+  return {
+    position,
+    catalyst,
+    stats: { symbol: position.symbol, kind: "session_open", samples: 0, moves: [], p50: 0, p90: 0, max: 0 },
+    distanceToLiq,
+    historicalHitRate: null,
+    level: "danger",
+    reasons: [],
+  };
 }
 
 export function inLeadWindow(startsAt: string, leadMinutes: number, now: Date): boolean {
@@ -76,10 +100,14 @@ export function planAlerts(scan: WalletScan, opts: PlanOptions, ledger: Ledger):
       out.push({ key, level: a.level, reason: "catalyst", assessment: a, fix: bestFix(riskEngine.fixPlans(a)) });
     }
     const worst = ps.worst ? forceAssessment(ps.worst, opts.forceLevel) : null;
-    if (!worst) continue;
-    const key = nearLiqKey(opts.chatId, ps.position.wallet, ps.position.symbol);
-    if (shouldAlertNearLiq(worst.distanceToLiq, key, opts.now, ledger)) {
-      out.push({ key, level: "danger", reason: "near_liq", assessment: worst, fix: bestFix(ps.fixes) });
+    const distance = worst
+      ? worst.distanceToLiq
+      : distanceToLiquidation(ps.position.size, ps.position.markPrice, currentLiquidationPrice(ps.position));
+    const key = nearLiqKey(opts.chatId, ps.position.wallet, ps.position.symbol, ps.position.subaccountIndex);
+    if (shouldAlertNearLiq(distance, key, opts.now, ledger)) {
+      const assessment = worst ?? nearLiqAssessment(ps.position, distance!);
+      const fix = worst ? bestFix(ps.fixes) : bestFix(ps.fixes.length ? ps.fixes : riskEngine.fixPlans(assessment));
+      out.push({ key, level: "danger", reason: "near_liq", assessment, fix });
     }
   }
   return out;

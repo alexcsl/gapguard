@@ -39,6 +39,7 @@ export function distanceToLiquidation(size: number, markPrice: number, liqPrice:
 
 export function currentLiquidationPrice(p: Position): number | null {
   if (p.liquidationPrice !== null) return p.liquidationPrice;
+  if (p.liquidationSource === "none") return null;
   return liquidationPrice(p.size, p.entryPrice, p.collateral, maintenanceRatio(p));
 }
 
@@ -52,7 +53,7 @@ export function projectDistance(p: Position, newSize: number, collateralDelta = 
 }
 
 export function collateralForDistance(p: Position, distance: number): number {
-  const target = p.size > 0 ? p.markPrice * (1 - distance) : p.markPrice * (1 + distance);
+  const target = p.size > 0 ? Math.max(0, p.markPrice * (1 - distance)) : p.markPrice * (1 + distance);
   const needed = collateralForLiquidationPrice(p.size, p.markPrice, target, maintenanceRatio(p));
   return needed - equityAtMark(p);
 }

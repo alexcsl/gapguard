@@ -1,5 +1,7 @@
 export type AssetClass = "equities" | "commodities" | "crypto" | "fx" | "preipo";
 
+export type LiquidationSource = "exchange" | "none" | "unknown";
+
 export interface Position {
   wallet: string;
   subaccountIndex: number;
@@ -13,6 +15,7 @@ export interface Position {
   maxLeverage: number;
   maintenanceMargin: number;
   liquidationPrice: number | null;
+  liquidationSource?: LiquidationSource;
 }
 
 export type CatalystKind = "earnings" | "weekend" | "session_open" | "macro";

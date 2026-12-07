@@ -86,12 +86,14 @@ export function formatAlert(
   lines.push(`<b>${tag}: ${positionLine(p)}</b>`);
   if (reason === "near_liq" && a.distanceToLiq !== null) {
     lines.push(`Liquidation is ${pct(a.distanceToLiq)} away from mark.`);
-    lines.push(`Next: ${escapeHtml(a.catalyst.label)}, ${formatWhen(a.catalyst.startsAt, opts.now)}`);
+    if (a.catalyst.label && a.catalyst.startsAt) {
+      lines.push(`Next: ${escapeHtml(a.catalyst.label)}, ${formatWhen(a.catalyst.startsAt, opts.now)}`);
+    }
   } else {
     lines.push(`${escapeHtml(a.catalyst.label)}`);
     lines.push(formatWhen(a.catalyst.startsAt, opts.now));
   }
-  const reasons = a.reasons.filter((r) => !r.startsWith(a.catalyst.label));
+  const reasons = a.catalyst.label ? a.reasons.filter((r) => !r.startsWith(a.catalyst.label)) : a.reasons;
   if (reasons.length) {
     lines.push("");
     for (const r of reasons) lines.push(`- ${escapeHtml(r)}`);
