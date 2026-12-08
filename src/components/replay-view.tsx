@@ -176,7 +176,7 @@ export function ReplayView() {
                   {data.event.symbol} earnings, {shortDate(`${data.event.date}T12:00:00Z`)} after close
                 </h2>
                 <p className="text-xs text-muted">
-                  {usd(data.notional)} {data.event.side} at {data.leverage}x, entered {utcDateTime(data.entry.t + 3_600_000)} at{" "}
+                  {usd(data.notional)} {data.event.side} at {data.leverage}x, entered in the {utcDateTime(data.entry.t)} candle at{" "}
                   {price(data.entry.price)}. Worst move{" "}
                   <span className={data.worstMove < 0 ? "text-danger" : "text-safe"}>{signedPct(data.worstMove)}</span> by{" "}
                   {utcTime(data.bars[data.worstIndex].t)}.
@@ -189,11 +189,11 @@ export function ReplayView() {
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
               {playing ? (
-                <button type="button" className={buttonClass.primary} onClick={() => setPlaying(false)}>
+                <button type="button" className={`${buttonClass.primary} min-w-24`} onClick={() => setPlaying(false)}>
                   Pause
                 </button>
               ) : (
-                <button type="button" className={buttonClass.primary} onClick={play}>
+                <button type="button" className={`${buttonClass.primary} min-w-24`} onClick={play}>
                   {cursor >= end ? "Replay" : "Play"}
                 </button>
               )}
@@ -239,7 +239,7 @@ export function ReplayView() {
 
           <Panel className="overflow-hidden">
             <div className="border-b border-border px-4 py-3" aria-live="polite">
-              <h2 className="font-semibold">{cursor >= end ? summary(data) : "Press Play to run the event"}</h2>
+              <h2 className="font-semibold">{cursor >= end ? summary(data) : playing ? "Running the event hour by hour" : "Press Play to run the event"}</h2>
               <p className="text-xs text-muted">
                 Fixes are the ones Gapguard computes from history before the event ({data.historySamples} past earnings on record).
                 Times are the start of the 1h candle that crossed the level.

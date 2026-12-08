@@ -93,7 +93,7 @@ export function MoveChart({ moves, distance, side, label }: Props) {
             )}
             {i % labelEvery === 0 && (
               <text x={lx} y={H - 5} textAnchor={anchor} className="fill-faint font-mono text-[10px]">
-                {date.toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })}
+                {`${date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })} '${String(date.getUTCFullYear()).slice(2)}`}
               </text>
             )}
           </g>

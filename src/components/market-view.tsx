@@ -19,7 +19,7 @@ type State = { status: "loading" } | { status: "error"; message: string } | { st
 const KIND_LABEL: Record<EventRisk["kind"], string> = { earnings: "Earnings", weekend: "Weekend close" };
 
 function segment(active: boolean) {
-  return `h-9 flex-1 rounded-md px-3 text-sm font-medium ${active ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"} ${focusRing}`;
+  return `h-9 flex-1 rounded-md px-3 text-sm font-medium ${active ? "bg-surface text-fg shadow-sm ring-1 ring-border-strong" : "text-muted hover:text-fg"} ${focusRing}`;
 }
 
 export function MarketView({ symbol }: { symbol: string }) {
@@ -108,7 +108,7 @@ export function MarketView({ symbol }: { symbol: string }) {
             Markets
           </Link>
           <h1 className="mt-1 text-3xl font-semibold tracking-tighter sm:text-4xl">
-            <span className="font-mono">{d.symbol}</span> {d.name && <span className="text-muted">{d.name}</span>}
+            <span className="font-mono">{d.symbol}</span> {d.name && d.name !== d.symbol && <span className="text-muted">{d.name}</span>}
           </h1>
         </div>
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -117,7 +117,7 @@ export function MarketView({ symbol }: { symbol: string }) {
             <dd className="font-mono">
               {price(d.mark)}{" "}
               {d.dayChange !== null && (
-                <span className={d.dayChange < 0 ? "text-danger" : "text-safe"}>{signedPct(d.dayChange)}</span>
+                <span className={d.dayChange <= -0.0005 ? "text-danger" : d.dayChange >= 0.0005 ? "text-safe" : "text-muted"}>{signedPct(d.dayChange)}</span>
               )}
             </dd>
           </div>
@@ -204,7 +204,7 @@ export function MarketView({ symbol }: { symbol: string }) {
                       )}
                     </p>
                   )}
-                  {result.n > 0 && result.n < 3 && <p className="text-xs text-warn">Only {result.n} past events; treat this as a rough guide.</p>}
+                  {result.n > 0 && result.n < 3 && <p className="text-xs text-warn">Only {result.n} past {eventNoun(ev.kind, result.n)}; treat this as a rough guide.</p>}
                 </div>
               )}
             </div>
