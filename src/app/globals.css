@@ -23,6 +23,14 @@
   --safe: #5fd39a;
   --safe-bg: #12261c;
   --ring: #82a8ff;
+  --glow-a: color-mix(in srgb, var(--accent) 22%, transparent);
+  --glow-b: color-mix(in srgb, var(--danger) 10%, transparent);
+  --noise: 0.05;
+  --glass-bg: color-mix(in srgb, var(--surface) 60%, transparent);
+  --glass-flat-bg: color-mix(in srgb, var(--surface) 88%, transparent);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-hi: rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.65);
 }
 
 :root[data-theme="light"] {
@@ -45,6 +53,14 @@
   --safe: #17784a;
   --safe-bg: #e5f5ec;
   --ring: #2c5bd6;
+  --glow-a: color-mix(in srgb, var(--accent) 14%, transparent);
+  --glow-b: color-mix(in srgb, var(--danger) 6%, transparent);
+  --noise: 0.03;
+  --glass-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-flat-bg: color-mix(in srgb, var(--surface) 88%, transparent);
+  --glass-border: rgb(20 23 29 / 0.08);
+  --glass-hi: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 16px 40px -20px rgb(20 23 29 / 0.18);
 }
 
 @theme inline {
@@ -285,9 +301,49 @@ details[open] > summary .gg-chevron {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  overflow: hidden;
   background:
-    radial-gradient(60rem 28rem at 12% -8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    radial-gradient(40rem 22rem at 95% 10%, color-mix(in srgb, var(--safe) 4%, transparent), transparent 70%);
+    radial-gradient(56rem 34rem at 6% -10%, var(--glow-a), transparent 70%),
+    radial-gradient(44rem 28rem at 94% 6%, var(--glow-b), transparent 70%);
+}
+
+.gg-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: var(--noise);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+.gg-priceline-wrap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gg-priceline {
+  position: absolute;
+  left: -20vw;
+  top: 30vh;
+  width: 140vw;
+  height: 30vh;
+  overflow: visible;
+  color: var(--accent);
+}
+
+.gg-priceline-glow {
+  opacity: 0.45;
+  filter: blur(24px);
+}
+
+.gg-priceline-hair {
+  opacity: 0.12;
 }
 
 .gg-backdrop::after {
@@ -300,6 +356,75 @@ details[open] > summary .gg-chevron {
   background-size: 64px 64px;
   opacity: 0.35;
   mask-image: radial-gradient(70rem 30rem at 30% 0%, #000 0%, transparent 75%);
+}
+
+@layer components {
+  .gg-glass-flat {
+    background: linear-gradient(180deg, var(--glass-hi), transparent 35%), var(--glass-flat-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      var(--glass-shadow);
+  }
+
+  .gg-glass {
+    background: linear-gradient(180deg, var(--glass-hi), transparent 35%), var(--glass-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      var(--glass-shadow);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .gg-glass {
+      background: var(--surface);
+    }
+  }
+
+  .gg-rail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 6px 4px 10px;
+    scroll-padding-inline: 4px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 48px)), transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 48px)), transparent);
+  }
+
+  .gg-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gg-rail:focus-visible {
+    outline-offset: -2px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@keyframes gg-card {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.94);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .gg-rail > li {
+    animation: gg-card linear both;
+    animation-timeline: view(inline);
+  }
 }
 
 .gg-hero-chart {
@@ -344,5 +469,11 @@ details[open] > summary .gg-chevron {
 
   .gg-split {
     visibility: visible;
+  }
+
+  .gg-rail > li {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
   }
 }

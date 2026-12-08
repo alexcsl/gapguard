@@ -5,7 +5,7 @@ import { WalletButton } from "./wallet-button";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-border bg-bg/55 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 sm:h-14 sm:flex-nowrap sm:gap-3">
         <Link
           href="/"

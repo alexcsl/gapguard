@@ -46,6 +46,14 @@ export default function RootLayout({
           Skip to content
         </a>
         <div className="gg-backdrop" aria-hidden />
+        <div className="gg-priceline-wrap" aria-hidden>
+          <svg viewBox="0 0 20 20" preserveAspectRatio="none" className="gg-priceline gg-priceline-glow" fill="none" stroke="currentColor">
+            <path d="M2 13h5l2-6 2 9 2-4h5" strokeWidth="14" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <svg viewBox="0 0 20 20" preserveAspectRatio="none" className="gg-priceline gg-priceline-hair" fill="none" stroke="currentColor">
+            <path d="M2 13h5l2-6 2 9 2-4h5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </div>
         <Providers>
           <SiteHeader />
           <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-16 outline-none">

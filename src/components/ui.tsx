@@ -72,7 +72,7 @@ export function Panel({
   index?: number;
 }) {
   return (
-    <section id={id} className={`gg-enter rounded-xl border border-border bg-surface ${className}`} style={{ "--i": index } as React.CSSProperties}>
+    <section id={id} className={`gg-enter gg-glass-flat rounded-xl ${className}`} style={{ "--i": index } as React.CSSProperties}>
       {children}
     </section>
   );
