@@ -49,7 +49,7 @@ export default function Home() {
               Gap protection for Phoenix perps, priced with Kalshi odds
             </p>
             <SplitHeadline className="max-w-[21ch] text-4xl font-semibold leading-[1.05] tracking-tighter text-balance sm:text-5xl lg:text-[3.25rem]">
-              A stop-loss can&apos;t catch a gap. <span className="text-muted">Gapguard cuts your position before it opens.</span>
+              A stop-loss can&apos;t catch a gap. <span className="text-muted">Gapguard cuts your position before the gap opens.</span>
             </SplitHeadline>
             <p className="gg-enter max-w-[58ch] text-base leading-relaxed text-muted text-pretty" style={{ "--i": 3 } as React.CSSProperties}>
               Phoenix stock perps trade around the clock, but earnings, Fed decisions, CPI prints and the Monday reopen arrive as one jump

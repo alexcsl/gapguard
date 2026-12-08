@@ -227,7 +227,7 @@ export function BoardView() {
           </tbody>
         </table>
       </Panel>
-      <p className="text-xs text-faint">
+      <p className="max-w-3xl text-xs text-faint text-pretty">
         Worst past move is the largest mark move from the last price before the event to the extreme within two hours after it.
         Earnings use Phoenix candles where Phoenix was listed and Nasdaq daily gaps before that. Grey leverage means fewer than three
         past events, too few to rely on.

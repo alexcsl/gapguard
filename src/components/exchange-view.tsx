@@ -104,8 +104,8 @@ export function ExchangeView() {
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat label="Trader positions checked" value={String(t.positions)} />
         <Stat label="Their open notional" value={usd(t.notional, true)} />
-        <Stat label="Notional at danger" value={usd(t.levels.danger.notional, true)} tone="text-danger" />
-        <Stat label="Share at danger or watch" value={share(atRisk, t.notional)} tone="text-warn" />
+        <Stat label="Notional rated danger" value={usd(t.levels.danger.notional, true)} tone="text-danger" />
+        <Stat label="Share rated danger or watch" value={share(atRisk, t.notional)} tone="text-warn" />
       </div>
 
       <Panel className="overflow-hidden">
@@ -175,9 +175,11 @@ export function ExchangeView() {
               Wallets with more than 50 positions are scanned last and were not reached in this round&apos;s time limit. They hold
               little notional.
             </p>
+          ) : m.wallets === 0 ? (
+            <p className="mt-1 text-muted">No market-maker wallets (more than 50 positions) in this snapshot.</p>
           ) : (
             <p className="mt-1 text-muted">
-              {m.wallets} wallets with more than 50 positions: {m.positions} positions, {usd(m.notional, true)} notional,{" "}
+              {m.wallets} {m.wallets === 1 ? "wallet" : "wallets"} with more than 50 positions: {m.positions} positions, {usd(m.notional, true)} notional,{" "}
               <span className="text-danger">{m.levels.danger.positions} at danger</span>.
             </p>
           )}
@@ -187,7 +189,7 @@ export function ExchangeView() {
             <h2 className="font-semibold">Gapguard usage</h2>
             <p className="mt-1 text-muted">
               {[
-                `${watching.wallets} wallets watched on Telegram`,
+                `${watching.wallets} ${watching.wallets === 1 ? "wallet" : "wallets"} watched on Telegram`,
                 ...USAGE_LABELS.filter(([key]) => (usage?.[key] ?? 0) > 0).map(([key, label]) => `${usage![key]} ${label}`),
               ].join(", ")}
               . Counted since Dec 4.

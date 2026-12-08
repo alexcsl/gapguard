@@ -23,8 +23,8 @@ function lines(d: MarketRisk | null): { big: string; small: string } {
   const moves = ev.moves.map((m) => adverseMove(m, 1));
   const hits = hitsAtLeverage(moves, lev, 1, d.maintenance);
   const dist = distanceAtLeverage(lev, 1, d.maintenance);
-  const safeLong = ev.safeLong !== null ? `${ev.safeLong.toFixed(1)}x long` : "none long";
-  const safeShort = ev.safeShort !== null ? `${ev.safeShort.toFixed(1)}x short` : "none short";
+  const safeLong = ev.safeLong !== null ? `${ev.safeLong.toFixed(1)}x long` : "no safe long";
+  const safeShort = ev.safeShort !== null ? `${ev.safeShort.toFixed(1)}x short` : "no safe short";
   return {
     big: `A ${lev}x long would have been liquidated by ${hits} of ${moves.length} past ${noun}`,
     small: `Largest move ${(ev.max * 100).toFixed(1)}%${dist ? `, liquidation at -${(dist * 100).toFixed(1)}%` : ""}. Survived every one: ${safeLong}, ${safeShort}.`,
@@ -59,7 +59,7 @@ export default async function Image({ params }: { params: Promise<{ symbol: stri
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
             <span style={{ fontSize: 120, fontWeight: 700, letterSpacing: -3 }}>{symbol}</span>
-            {d?.name && <span style={{ fontSize: 44, color: "#9aa2b1" }}>{d.name}</span>}
+            {d?.name && d.name !== symbol && <span style={{ fontSize: 44, color: "#9aa2b1" }}>{d.name}</span>}
           </div>
           <div style={{ display: "flex", fontSize: 52, fontWeight: 600, color: "#ff7a7a", lineHeight: 1.15 }}>{big}</div>
           <div style={{ display: "flex", fontSize: 30, color: "#9aa2b1" }}>{small}</div>

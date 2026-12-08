@@ -270,7 +270,7 @@ function FixCard({
         </button>
         {canSign ? (
           <button type="button" className={buttonClass.primary} onClick={sign} disabled={busy}>
-            {run.status === "signing" ? "Waiting for wallet..." : "Sign in wallet"}
+            {run.status === "signing" ? "Waiting for wallet..." : "Sign with wallet"}
           </button>
         ) : (
           <span className="text-xs text-muted">

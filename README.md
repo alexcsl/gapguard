@@ -8,7 +8,7 @@ Live: https://gapguard-vert.vercel.app (markets: [/board](https://gapguard-vert.
 
 ## Mainnet proof
 
-- **Live track record ([/record](https://gapguard-vert.vercel.app/record)):** Calls are locked in 48 hours before each catalyst across known Phoenix traders and resolved automatically against Phoenix 1h mark candles afterwards. Pre-weekend calls are live now ahead of the Dec 5-6 close; first resolved hit rates publish Monday Dec 7 before judging.
+- **Live track record ([/record](https://gapguard-vert.vercel.app/record)):** Calls are locked in 48 hours before each catalyst across known Phoenix traders and resolved automatically against Phoenix 1h mark candles afterwards. Calls for the Dec 5-6 weekend close were locked in beforehand and have resolved, with results on /record.
 - **Phoenix Flight builder registered on mainnet:** Authority `7rLu...54Wf` at 2 bps. Reduce-only fixes wrapped through Flight simulate cleanly on mainnet and collect the builder fee.
 - **Durable-nonce Autopilot verified on mainnet:** A real trader's reduce-only cut simulates inside a durable-nonce transaction on mainnet (`scripts/autopilot-probe.ts`), with server-relayed broadcast and priority fees.
 
@@ -121,7 +121,7 @@ Useful scripts:
 
 ## Limits
 
-- Hourly candles understate intra-hour extremes, so historical moves are slightly conservative.
+- Hourly candles understate intra-hour extremes, so historical moves can slightly understate risk.
 - Phoenix equity markets are months old. Earnings history leans on Nasdaq's public endpoints, which are unofficial and can fail; Gapguard then uses Phoenix history only and says so.
 - Macro releases measure historical 2026 FOMC and CPI windows from Phoenix candles where the listing existed, falling back to a stated guide move for newer listings with fewer than 3 macro samples. Kalshi odds provide event-consensus context and hedge sizing estimates; execution links out to Kalshi until on-chain DFlow settlement is added.
 - "Safe leverage" on the board is historical: the highest leverage no past event would have liquidated. With fewer than three past events it is greyed out.
