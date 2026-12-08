@@ -13,22 +13,21 @@ const EVIDENCE = [
 ];
 
 const TRADER_WALLET = "GJgwbyn1KqzzraMFYWCiXKjC6hoTAnvU2bE2XKWMwD36";
-const MAKER_WALLET = "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA";
 
 const PILLARS = [
   {
     title: "Check",
-    body: "Each position is tested against its next earnings report, weekend close, CPI print and FOMC decision, using that asset's own past moves: \"3 of the last 4 reports would have liquidated this\".",
+    body: "Every position against its own past gaps.",
     link: { href: "/board", label: "Check a market before you trade" },
   },
   {
     title: "Protect",
-    body: "Cut size or add margin in one signed transaction. Or turn on Autopilot: sign a cut now, and Gapguard sends it an hour before the event only if the position is still at risk.",
+    body: "Cut or hedge in one signature, or Autopilot.",
     link: { href: "https://t.me/Gapguard_SOL_Bot", label: "Get Telegram alerts before each event" },
   },
   {
     title: "Proof",
-    body: "Before every event, Gapguard records its call on each known Phoenix trader position. Afterwards it checks each call against what the price did, and publishes the result.",
+    body: "Every call published, then checked afterwards.",
     link: { href: "/record", label: "See the track record" },
   },
 ];
@@ -45,31 +44,23 @@ export default function Home() {
       <section className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16">
         <div className="space-y-8">
           <div className="space-y-5">
-            <p className="gg-enter font-mono text-xs uppercase tracking-[0.18em] text-faint">
-              Gap protection for Phoenix perps, priced with Kalshi odds
-            </p>
-            <SplitHeadline className="max-w-[21ch] text-4xl font-semibold leading-[1.05] tracking-tighter text-balance sm:text-5xl lg:text-[3.25rem]">
-              A stop-loss can&apos;t catch a gap. <span className="text-muted">Gapguard cuts your position before the gap opens.</span>
+            <SplitHeadline className="max-w-[12ch] text-5xl font-semibold leading-[0.95] tracking-tighter text-balance sm:text-6xl lg:text-7xl">
+              Gaps skip stops. <span className="text-muted">Gapguard cuts first.</span>
             </SplitHeadline>
-            <p className="gg-enter max-w-[58ch] text-base leading-relaxed text-muted text-pretty" style={{ "--i": 3 } as React.CSSProperties}>
-              Phoenix stock perps trade around the clock, but earnings, Fed decisions, CPI prints and the Monday reopen arrive as one jump
-              that skips past stops and liquidation prices. Gapguard scores each position against that asset&apos;s own past gaps and live
-              Kalshi odds, then fixes it now or on Autopilot.
+            <p className="gg-enter max-w-[44ch] text-base text-muted sm:text-lg" style={{ "--i": 3 } as React.CSSProperties}>
+              Gap warnings and one-signature cuts for Phoenix perps before earnings, FOMC, CPI.
             </p>
           </div>
-          <Panel className="scroll-mt-24 p-4 sm:p-5" id="check" index={4}>
+          <Panel className="gg-glass scroll-mt-24 p-4 sm:p-5" id="check" index={4}>
             <WalletEntry />
           </Panel>
-          <div className="gg-enter flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" style={{ "--i": 5 } as React.CSSProperties}>
+          <div className="gg-enter text-sm" style={{ "--i": 5 } as React.CSSProperties}>
             <Link
               href={`/w/${TRADER_WALLET}`}
               className={`group inline-flex h-10 items-center gap-2 rounded-lg font-medium text-accent ${focusRing}`}
             >
-              No Phoenix wallet? Try a live equity &amp; commodity trader
+              Or try a live Phoenix trader
               <span className="transition-transform duration-200 group-hover:translate-x-1">{arrow}</span>
-            </Link>
-            <Link href={`/w/${MAKER_WALLET}`} className={`text-xs text-muted hover:text-fg hover:underline ${focusRing}`}>
-              or a large market maker
             </Link>
           </div>
         </div>
@@ -77,6 +68,8 @@ export default function Home() {
           <GapHero />
         </div>
       </section>
+
+      <CatalystStrip />
 
       <Reveal as="section" className="space-y-8">
         <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
@@ -86,10 +79,6 @@ export default function Home() {
               Four reports. Four gaps wider than a 10x liquidation.
             </h2>
           </div>
-          <p className="max-w-[44ch] text-sm text-muted text-pretty">
-            Worst mark move in the first 20 hours after each earnings close. At 10x with Phoenix&apos;s default maintenance margin, a
-            position is liquidated after roughly a 5% adverse move.
-          </p>
         </div>
         <dl className="grid grid-cols-2 border-y border-border lg:grid-cols-4">
           {EVIDENCE.map((e, i) => (
@@ -117,6 +106,9 @@ export default function Home() {
             </div>
           ))}
         </dl>
+        <p data-reveal className="font-mono text-xs text-faint">
+          Worst mark move within 20h of the close. 10x liquidates at about 5%.
+        </p>
         <Link href="/replay" data-reveal className={`group inline-flex items-center gap-2 text-sm font-medium text-accent ${focusRing}`}>
           Watch a 10x CRM long go through it, candle by candle
           <span className="transition-transform duration-200 group-hover:translate-x-1">{arrow}</span>
@@ -147,11 +139,9 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <CatalystStrip />
-
       <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-8">
         <p className="max-w-[48ch] text-sm text-muted">
-          For Phoenix itself: how much open trader notional faces the next catalysts, across every known wallet.
+          For Phoenix: open trader notional facing each catalyst.
         </p>
         <Link href="/exchange" className={`group inline-flex items-center gap-2 text-sm font-medium text-accent ${focusRing}`}>
           Exchange-wide exposure
